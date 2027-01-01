@@ -1,4 +1,4 @@
-// Mandala runs from index.html, which loads four classic scripts after the controls.
+// Mandalas runs from index.html, which loads classic scripts after the controls.
 // Geometry supplies presets and sampled paths. The renderer draws a fraction of those
 // paths with WebGL 2 or Canvas 2D. Lessons runs the browser graphics workshop.
 //
@@ -42,10 +42,10 @@
     let alternateMode;
     // Recipe defaults apply until the user explicitly chooses a preference.
     const preferenceKeys = new Set( [ 'showTools', 'showHoles', 'checker', 'bg', 'zoom',
-        'duration', 'samplesPerTurn', 'exportTools', 'exportSize', 'guides', 'layout', 'holeCount' ] );
+        'effectsEnabled', 'gifPause', 'duration', 'samplesPerTurn', 'exportTools', 'exportSize', 'exportArea', 'gifTransparent', 'guides', 'layout', 'holeCount' ] );
     const preferences = {
         showTools: state.showTools, showHoles: state.showHoles, checker: state.checker,
-        bg: state.bg, guides: state.guides
+        effectsEnabled:true, gifPause:0, bg: state.bg, guides: state.guides
     };
     const camera = { x: 0, y: 0, z: 1 };
     const locks = new Set();
@@ -62,7 +62,25 @@
     let panelOpen = true;
     const credit = document.querySelector( 'footer' ).textContent;
     const root = $( 'settingsBody' );
-
+    const trailHelp='Each new connector dims older ones linearly. Lines disappear after the selected number of instants. Choose Keep all or turn off Fading trail to retain them.';
+    function penFades(p,i){
+        const key='pens.'+i+'.', modes=[p.fadeMode,p.widthMode];
+        function control(mode,label,min,low){
+            const profile=R.profiles.find(([id])=>id===p[mode]);
+            return select(key+mode,label,state.system==='hypercube'
+                ?R.profiles.map(row=>row[0]==='turn'?['turn','Per axis']:row):R.profiles)
+                +note(state.system==='hypercube'&&profile[0]==='turn'?'One pulse for each group of parallel edges.':profile[2])
+                +(p[mode]==='none'?'':range(key+min,'Minimum '+label.toLowerCase()+' (%)',low,95));
+        }
+        return '<div class="fade-card"><div class="pen-head">Pen '+(i+1)+'</div>'
+            +control('fadeMode','Opacity','fadeMin',0)
+            +control('widthMode',state.system==='phyllotaxis'?'Diameter':'Thickness','widthMin',1)
+            +(modes.includes('wave')?range(key+'waves','Pulses',1,60):'')
+            +(modes.includes('trail')?range(key+'trail','Trail (% of timeline)',1,100):'')
+            +(modes.some(m=>m==='tip'||m==='radius')?range(key+'reach','Distance (artboard units)',10,900):'')
+            +(modes.every(m=>m==='none')?'':check(key+'reverse','Reverse active fades'))
+            +'</div>';
+    }
     // Normalize choices before rendering. map creates a new array. Each entry is
     // either an existing [value, label] pair or a scalar used for both fields.
     const opts = ( a ) => a.map( v => Array.isArray( v ) ? v : [ v, v ] );
@@ -217,14 +235,13 @@
             + select( 'pens.' + i + '.shade', 'Shading',
                 [ [ 'solid', 'Flat' ],
                   [ 'gradient', 'Along-path gradient' ],
-                  [ 'fade', 'Fade in / out' ],
                   [ 'bevel', 'Edge shading' ] ] )
             + color( 'pens.' + i + '.color2', 'Secondary ink' )
             + '</div>' ).join( '' );
 
         root.innerHTML =
-            ( spec ? systemControls(spec) : section( 'guide', '01  Design mode & ratios', guideControls(), open( 'guide', true ) ) +
-            section( 'geom', '02  Tools & shapes',
+            ( spec ? systemControls(spec) : section( 'guide', 'Design mode & ratios', guideControls(), open( 'guide', true ) ) +
+            section( 'geom', 'Tools & shapes',
                 '<div class="field"><label for="toolCount">Number of tools (including fixed base)</label><select id="toolCount" data-key="toolCount">'
                 + [ 2, 3, 4, 5 ].map( n => '<option ' + ( n === state.tools.length ? 'selected' : '' ) + '>' + n
                 + '</option>' ).join( '' )
@@ -233,7 +250,17 @@
                 + tools,
                 open( 'geom', false )
             ) ) +
-            section( 'pens', spec ? 'Pens & ink' : '03  Pens & ink',
+            section( 'motion', 'Playback & detail',
+                motionControls()
+                + ( dots || state.system==='hypercube' || state.system==='attractor' || state.system==='orbital' ? '' : range('samplesPerTurn', spec ? 'Samples per cycle' : 'Samples per revolution',100,3000,50) )
+                + '<output id="samplingInfo"></output>'
+                + range( 'duration', 'Duration (seconds)', 1, 60, 1 )
+                + note( state.system==='hypercube' ? 'Play adds one edge at a time, grouped by coordinate axis. A projection can place several vertices on the same spot.' : state.system==='attractor' ? 'Integration steps set the length of the trajectory. Each group of 1,000 steps counts as one cycle for ink and fades.' : dots ? 'Playback places the seeds in order. Seed count sets the number of points.'
+                    : state.system==='orbital' ? 'Instants set the number of observations. Curve detail divides each connector into segments. Limit of 60,000 points per pen.'
+                    : 'Higher sampling resolves tight bends. The limit is 60,000 segments per pen.' ),
+                open( 'motion', false )
+            ) +
+            section( 'pens', 'Pens & ink',
                 select( 'penCount', spec ? 'Pen layers' : 'Drawing points', [ 1, 2, 3, 4, 5, 6 ] )
                 + '<div class="field"><label for="theme">Color theme · ' + G.themes.length
                 + ' palettes</label><select id="theme" data-key="theme">'
@@ -242,11 +269,13 @@
                 + G.themes[ state.theme ][ 2 ].map( c => '<span style="background:' + c
                 + '"></span>' ).join( '' )
                 + '</div></div>'
-                + note( 'Themes assign colors to all six pens. Override each pen independently; disabled points can still be re-enabled.' )
+                + note( 'Themes assign six distinct inks with related gradient shades. You can override either color for each pen.' )
+                + check('cycleColors',state.system==='hypercube'?'Cycle colors by axis':state.system==='attractor'?'Cycle colors every 1,000 steps':'Cycle colors after each revolution')
+                + note('Cycling advances each pen through the six ink pairs, starting at its own color. Width, opacity and shading stay with the pen.')
                 + pens,
                 open( 'pens', false )
             ) +
-            ( spec ? '' : section( 'holes', '04  Hole placement',
+            ( spec ? '' : section( 'holes', 'Hole placement',
                 select( 'layout', 'Hole layout', G.layouts )
                 + ( state.layout === 'Custom' ? '' : range( 'holeCount', 'Available holes', 6, 36 ) )
                 + select( 'activePen', state.layout === 'Custom' ? 'Selected pen' : 'Assign to pen', state.pens.slice( 0, state.penCount ).map( ( _, i ) => [ i, 'Pen ' + ( i + 1 ) ] ) )
@@ -255,20 +284,29 @@
                 + '<output id="holeReadout"></output><div' + ( state.layout === 'Custom' ? ' hidden' : '' ) + '><label for="holeChoice">Choose hole</label><select id="holeChoice"></select></div>'
                 + note( 'Select a hole on the wheel or use the list. In Custom, drag to place the selected pen or use its angle and offset controls. Change the pen count in Pens & ink.' ),
                 open( 'holes', false ) ) ) +
-            section( 'motion', spec ? 'Playback & detail' : '05  Motion & precision',
-                ( !spec || state.system === 'harmonograph'
-                    ? range('turns',spec ? 'Pendulum cycles' : 'Revolutions',.25,100,.25) : '' )
-                + ( dots || state.system==='orbital' ? '' : range('samplesPerTurn', spec ? 'Samples per cycle' : 'Samples per revolution',100,3000,50) )
-                + '<output id="samplingInfo"></output>'
-                + range( 'duration', 'Duration (seconds)', 1, 60, 1 )
-                + note( dots ? 'Playback places the seeds in order. Seed count sets the number of points.'
-                    : state.system==='orbital' ? 'Instants set the number of observations. Curve detail divides each connector into segments. Limit of 60,000 points per pen.'
-                    : 'Higher sampling resolves tight bends. The limit is 60,000 segments per pen.' ),
-                open( 'motion', false )
-            ) +
-            section( 'view', spec ? 'Canvas & overlays' : '06  Canvas & overlays',
+            (spec?'':section('connections','Connections, bend & smoothing',
+                range('smoothing','Smoothing passes',0,16)
+                +range('smoothStrength','Smoothing strength',0,16)
+                +note('Strength sets how many samples on each side contribute to a weighted average. Passes repeat the average. Zero on either slider preserves the path. Increase sampling first if curves look angular.')
+                +select('links.mode','Draw',[['trace','Continuous trace'],['chords','Connect points on each path'],['pens','Connect neighbouring pens']])
+                +(state.links.mode==='trace'?note('To adjust Bend and Segments per curved line, choose Connect points on each path or Connect neighbouring pens above.'):
+                    (state.links.mode==='pens'?note('Each enabled pen connects to the next using its own ink. With one pen, the connection follows its path.'):'')
+                    +(state.links.mode==='chords'||state.pens.slice(0,state.penCount).filter(p=>p.enabled).length<2?
+                        range('links.gap','Point separation (% of path)',1,99):'')
+                    +range('links.instants','Observation instants',10,3000)
+                    +range('links.bend','Bend (% of chord, 0 straight)',-150,150)
+                    +range('links.detail','Segments per curved line',2,64)
+                    +check('links.midpoint','Trace chord midpoints')
+                    +check('links.fade','Fading trail')+note(trailHelp)
+                    +(state.links.fade?range('links.tail','Trail length (instants)',1,3000):'')
+                    +'<output id="linkInfo"></output>'),
+                open('connections',false)))+
+            section('fades','Opacity & thickness fades',
+                note('Each minimum is a percentage of the pen setting. A low minimum gives stronger contrast. Reverse swaps strong and weak areas. Both fades share pulse, distance and trail controls. Gradients change color independently.')
+                +state.pens.slice(0,state.penCount).map(penFades).join(''),open('fades',false))+
+            section( 'view', 'Canvas & overlays',
                 check( 'showTools', spec ? 'Show construction guides' : 'Show geared stencils' )
-                + check( 'showHoles', state.system==='orbital' ? 'Show moving bodies' : spec ? 'Show pen tips on guides' : 'Include holes on stencils' )
+                + check( 'showHoles', state.system==='hypercube'?'Show edge endpoints':state.system==='orbital' ? 'Show moving bodies' : spec ? 'Show pen tips on guides' : 'Include holes on stencils' )
                 + (state.system==='orbital'?check('params.tracks','Orbit paths')+check('params.centres','Orbit centres')+check('params.current','Latest connections'):'')
                 + check( 'checker', 'Checkerboard preview' )
                 + color( 'bg', 'Display background' )
@@ -276,14 +314,23 @@
                 + note( 'The drawing canvas remains transparent. Its display background is CSS only.' ),
                 open( 'view', false )
             ) +
-            section( 'export', spec ? 'Export options' : '07  Export options',
-                select( 'exportSize', 'PNG dimensions',
+            section('finish','Finish effects',
+                range('finish.shadow','Shadow radius',0,12,.25)
+                +range('finish.blur','Soft blur',0,3,.05)
+                +range('finish.glow','Glow radius',0,12,.25)
+                +note('Use zero to switch off an effect. Try shadow 2, blur 0.25 and glow 3. The Effects switch controls playback, previews, PNGs and GIFs. SVG keeps the original strokes.'),
+                open('finish',false))+
+            section( 'export', 'Export options',
+                select( 'exportArea', 'Export area · PNG, SVG and GIF', [ [ 'full', 'Full drawing' ], [ 'viewport', 'Current viewport' ] ] )
+                + select( 'exportSize', 'PNG dimensions',
                     [ [ '900', '900 × 900' ],
                       [ '1800', '1800 × 1800' ],
                       [ '2700', '2700 × 2700' ],
                       [ '3600', '3600 × 3600' ] ] )
                 + check( 'exportTools', spec ? 'Include construction guides' : 'Include stencil overlay' )
-                + note( 'PNG and SVG save current progress with transparency and credit. View zoom is ignored. SVG approximates shading.' ),
+                + check( 'gifTransparent', 'Transparent GIF background' )
+                + note( 'Current viewport scales the visible area, including zoom and pan, to the output size. PNG and SVG save current progress with transparency. GIF loops the animation for up to 30 seconds.' )
+                + '<div class="settings-actions"><button data-save="exportButton">PNG</button><button data-save="exportSVG">SVG</button><button data-save="gifOptions">GIF</button></div>',
                 open( 'export', false )
             );
         if ( !spec ) $( 'activePen' ).value = activePen;
@@ -298,6 +345,7 @@
     // A CSS background leaves the canvas pixels transparent for PNG export.
     function syncDisplay ()
     {
+        $('effects').checked=state.effectsEnabled;
         state.showEducation = $( 'learn' ).checked;
         $( 'lessons' ).hidden = !state.showEducation;
         workshop?.visible( state.showEducation );
@@ -309,14 +357,33 @@
         $( 'canvasInfo' ).textContent = ( state.system ? '' : state.tools.length + ' tools · ' ) + count + ( count === 1 ? ' pen' : ' pens' );
     }
 
-    // Sample the current state once, then give the renderer matching paths and pen
-    // styles. A path with N steps has N + 1 samples because it includes both ends.
-    // Redraw at the current progress so an edit preserves the timeline position.
+    function motionControls(){
+        const id=state.system;
+        const fixed={
+            attractor:'These systems evolve in time without a fixed revolution period.',
+            hypercube:'Dimension determines the edge count. Duration sets the speed of construction.',
+            guilloche:'The Guilloché pass count sets the number of turns and adjusts the wave phase to close the design.',
+            phyllotaxis:'Seed count and divergence determine angular travel. Color changes follow each accumulated 360°.',
+            orbital:'Time span and signed rates set each orbit independently. Body 1 supplies the color clock.'
+        };
+        if(fixed[id])return note(fixed[id]);
+        const label=({harmonograph:'Pendulum cycles',lissajous:'Oscillator cycles',pintograph:'Crank drive cycles',
+            rotary:'Drive cycles',rhodonea:'Flower repeats',roseEngine:'Workpiece revolutions',fourier:'Base cycles'})[id]||'Revolutions';
+        let help='One base cycle runs all the selected integer frequencies. Fractions draw part of the design. Whole repeats retrace it.';
+        if(!id)help='Guided ratios set the closing turn count. Editing revolutions switches to Advanced.';
+        if(id==='harmonograph')help='Extra cycles give the pendulums more time to drift and decay.';
+        if(id==='rhodonea')help='One repeat completes the reduced flower. Color changes follow the polar angle, which may turn several times per flower.';
+        return range('turns',label,.25,100,.25)+note(help);
+    }
+
+    // Sample the model once and upload matching paths and ink pairs.
+    // A continuous path includes both endpoints. Connections use ranges
+    // of separate strokes, one group per observation.
     function rebuild ()
     {
         inspect();
         data = G.build( state );
-        renderer.upload( data.paths, state.pens.slice(0,state.penCount), data.dots, data.strokes );
+        renderer.upload( data.paths, data.inks, data.dots, data.strokes );
         const cycles = data.cycles || state.turns;
         const actual = data.steps / cycles;
         const limited = state.samplesPerTurn * cycles > data.steps;
@@ -325,7 +392,21 @@
             actual.toLocaleString(undefined,{maximumFractionDigits:1})
             + (state.system ? ' segments per cycle · ' : ' segments per turn · ') + data.steps.toLocaleString() + ' per pen'
             + (limited ? ' · Capped at 60,000 segments.' : '');
-        if(data.strokes){
+        if(data.flow)$('samplingInfo').textContent=data.steps+' integration steps'+
+            (data.flow.truncated?' · Stopped early. Try a smaller coefficient.':'');
+        if(data.link){
+            const {count,detail}=data.strokes;
+            const text=count+' connections per source pen · '+detail+' segments each'+
+                (state.links.bend && detail<state.links.detail?' · Reduced to fit the 60,000 point limit.':'');
+            $('sampleCount').textContent=text;
+            $('linkInfo').textContent=text;
+            $('samplingInfo').textContent=data.link.sourceSteps+' segments per underlying path';
+        }
+        else if(data.cube){
+            const info=state.params.dimensions+'D · '+data.cube.vertices.length+' vertices · '+data.steps+' edges';
+            $('sampleCount').textContent=$('samplingInfo').textContent=info;
+        }
+        else if(data.strokes){
             const {count,pairs,detail,ratio}=data.strokes, p=state.params;
             const info=count+' instants × '+pairs.length+(pairs.length===1?' pair':' pairs')+' · '+detail+(detail===1?' segment':' segments')+' per connector';
             $('sampleCount').textContent=pairs.length?info:'Select at least one pair';
@@ -434,8 +515,7 @@
             state.theme = v;
             state.pens.forEach( ( p, i ) =>
             {
-                p.color = G.themes[ v ][ 2 ][ i ];
-                p.color2 = G.themes[ v ][ 2 ][ ( i + 1 ) % 6 ];
+                G.assignInk(p,v,i);
             }
             );
             renderSettings();
@@ -467,7 +547,7 @@
         // Setting value from JavaScript does not fire a new input event.
         pathSet( k, v );
         if ( k === 'turns' ) updateTitle();
-        if ( ['params.mode','params.shared','params.count','params.history'].includes(k) || k.endsWith( '.shape' ) || k === 'layout' ) renderSettings();
+        if ( k.endsWith('.fadeMode') || k.endsWith('.widthMode') || ['links.mode','links.fade','params.mode','params.shared','params.count','params.history'].includes(k) || k.endsWith( '.shape' ) || (!state.system && state.links.mode==='pens' && k.endsWith('.enabled')) || k === 'layout' ) renderSettings();
         root.querySelectorAll( '[data-key]' ).forEach( x =>
         {
             if ( x !== el && x.dataset.key === k )
@@ -485,11 +565,11 @@
         // the current paths and only need to repaint the overlay and drawing.
         syncDisplay();
         if ( [ 'guides', 'holeCount' ].includes( k ) ) inspect();
-        if ( k.startsWith('bodies.') || k.startsWith('params.') || k.startsWith( 'tools.' ) || k.startsWith( 'pens.' ) || [ 'turns', 'samplesPerTurn', 'zoom' ].includes( k ) )
+        if ( k==='cycleColors' || k==='smoothing' || k==='smoothStrength' || k.startsWith('links.') || k.startsWith('bodies.') || k.startsWith('params.') || k.startsWith( 'tools.' ) || k.startsWith( 'pens.' ) || [ 'turns', 'samplesPerTurn', 'zoom' ].includes( k ) )
         {
             schedule();
         }
-        else if ( k === 'showTools' || k === 'showHoles' )
+        else if ( k.startsWith('finish.') || k === 'showTools' || k === 'showHoles' )
         {
             draw();
         }
@@ -500,13 +580,13 @@
     // Paint the tool poses on either the preview overlay or an export canvas.
     // setTransform replaces the previous matrix so scaling never accumulates.
     // Clear before checking visibility to erase stencils left by an earlier frame.
-    function drawTools ( canvas, include = true, model = state, drawing = data, time = progress )
+    function drawTools ( canvas, include = true, model = state, drawing = data, time = progress, view = camera )
     {
         const c = canvas.getContext( '2d' );
         const side = canvas.width;
         c.setTransform( side / 900, 0, 0, side / 900, 0, 0 );
         c.clearRect( 0, 0, 900, 900 );
-        if ( canvas === overlay ) c.transform( camera.z, 0, 0, camera.z, camera.x, camera.y );
+        if ( view ) c.transform( view.z, 0, 0, view.z, view.x, view.y );
 
         // Convert the timeline fraction to radians using the same turn count as build.
         if ( !include || !drawing )
@@ -514,6 +594,7 @@
             return;
         }
         if ( model.system ) return R.drawGuides( c, G.systemGuides(model,drawing,time) );
+        if(drawing.link)time=Math.max(0,Math.floor(time*drawing.steps)-1)/drawing.steps*drawing.link.span;
         const ps = drawing.mechanism.poses( model, G.TAU * model.turns * time );
         const colors = [ '#50564d', '#536f69', '#946e46', '#76618d', '#9b595d' ];
         for ( let j = 0; j < ps.length; j++ )
@@ -604,6 +685,8 @@
             return;
         }
         renderer.draw( progress, camera );
+        renderer.canvas.style.filter=state.effectsEnabled ?
+            R.finishFilter(state.finish,renderer.canvas.clientWidth/900,state.pens):'none';
         drawTools( overlay, state.showTools );
         const percent = Math.round( progress * 100 ) + '%';
         $( 'scrub' ).value = Math.round( progress * 1000 );
@@ -788,7 +871,7 @@
                 +'<output id="orbitInfo"></output>'
                 +check('params.midpoint','Trace chord midpoints')+check('params.envelope','Trace analytical envelope')
                 +note('Envelope requires one straight pair on the same circle with an integer speed ratio of magnitude 2 or more. Enable construction guides in Canvas & overlays to see the orbits.')
-                +select('params.history','History',[['all','Keep all'],['fade','Fading trail']])
+                +select('params.history','History',[['all','Keep all'],['fade','Fading trail']])+note(trailHelp)
                 +(p.history==='fade'?range('params.tail','Trail length (instants)',1,3000):''))
                 +G.orbits.bodiesOf(state).map((_,i)=>{
                     const field=(key,...args)=>range('bodies.'+i+'.'+key,...args);
@@ -799,9 +882,9 @@
                         +(!p.shared||!i?field('x','Centre x',-200,200)+field('y','Centre y',-200,200):''));
                 }).join('');
         }
-        const fields = spec.fields.map( ([key,label,min,max,step]) =>
+        const fields = G.systemFields(state.system,state.example).map( ([key,label,min,max,step]) =>
             range('params.'+key,label,min,max,step) ).join('');
-        return section( 'machine', spec.name, note(spec.hint) + fields,
+        return section( 'machine', state.system==='attractor'?spec.name+' · '+G.flowFor(state.example).name:spec.name, note(spec.hint) + fields,
             sectionState.get('machine') ?? true );
     }
 
@@ -860,8 +943,7 @@
         next.theme = Math.floor( Math.random() * G.themes.length );
         next.pens.forEach( ( p, i ) =>
         {
-            p.color = G.themes[ next.theme ][ 2 ][ i ];
-            p.color2 = G.themes[ next.theme ][ 2 ][ ( i + 1 ) % 6 ];
+            G.assignInk(p,next.theme,i);
             p.radius = 40 + Math.floor( Math.random() * 61 );
         }
         );
@@ -893,6 +975,17 @@
     $( 'closePanel' ).onclick = () => { panel( false ); $( 'togglePanel' ).focus(); };
 
     $( 'learn' ).onchange = syncDisplay;
+    $('effects').onchange=e=>{
+        preferences.effectsEnabled=state.effectsEnabled=e.target.checked;
+        draw();
+    };
+    root.addEventListener('click',e=>{
+        if(e.target.dataset.save)$(e.target.dataset.save).click();
+    });
+
+    function exportCamera(){
+        return state.exportArea==='viewport' ? {...camera} : {x:0,y:0,z:1};
+    }
 
     // Capture the visible fraction at export resolution. A separate canvas holds
     // the composed pixels while the browser encodes them. The async function returns
@@ -904,22 +997,23 @@
         button.disabled = true;
         button.textContent = 'Exporting…';
         const size = state.exportSize;
+        const view = exportCamera();
         const old = renderer.canvas.width;
         try
         {
             // Resizing clears the drawing buffer. Redraw before copying its pixels.
             // drawImage copies the canvas bitmap and leaves its CSS background behind.
             renderer.resize( size );
-            renderer.draw( progress );
+            renderer.draw( progress, view );
             const out = document.createElement( 'canvas' );
             out.width = out.height = size;
             const c = out.getContext( '2d' );
-            c.drawImage( renderer.canvas, 0, 0 );
+            R.composite(c,renderer.canvas,state);
             if ( state.exportTools )
             {
                 const tools = document.createElement( 'canvas' );
                 tools.width = tools.height = size;
-                drawTools( tools, true );
+                drawTools( tools, true, state, data, progress, view );
                 c.drawImage( tools, 0, 0 );
             }
 
@@ -966,14 +1060,14 @@
     $( 'exportSVG' ).onclick = () =>
     {
         flush();
-        const blob = new Blob( [ R.svg( state, data, progress, credit, G ) ], { type: 'image/svg+xml' } );
+        const blob = new Blob( [ R.svg( state, data, progress, credit, G, exportCamera() ) ], { type: 'image/svg+xml' } );
         download(blob,'svg');
     };
 
     function download(blob,extension){
         const a=document.createElement('a');
         a.href=URL.createObjectURL(blob);
-        a.download='Mandala-'+new Date().toISOString().replace(/[:.]/g,'-')+'.'+extension;
+        a.download='Mandalas-'+new Date().toISOString().replace(/[:.]/g,'-')+'.'+extension;
         a.click();
         setTimeout(()=>URL.revokeObjectURL(a.href),1000);
     }
@@ -993,7 +1087,7 @@
         if(!file)return;
         $('importJSON').disabled=true;
         try{
-            if(file.size>262144)throw Error('Choose a Mandala settings file under 256 KB.');
+            if(file.size>262144)throw Error('Choose a Mandalas settings file under 256 KB.');
             const {state:next,view}=MandalaSettings.parse(await file.text());
             // Validate the entire file before changing any draft or UI preferences.
             flush();
@@ -1006,6 +1100,7 @@
             locks.clear();
             view.locks.forEach(key=>locks.add(key));
             Object.assign(camera,view.camera);
+            $('magnification').value=Math.round(camera.z*100)+'%';
             $('gifSize').value=view.gifSize;
             // Existing session defaults must not override the imported drawing.
             for(const key of Object.keys(preferences))preferences[key]=next[key];
@@ -1019,46 +1114,79 @@
     };
 
     const gifDialog=$('gifDialog');
+    // Both entry points edit the same export preferences.
+    const gifFields={gifArea:'exportArea',gifTools:'exportTools',gifAlpha:'gifTransparent'};
+    for(const [id,key] of Object.entries(gifFields)){
+        $(id).onchange=()=>{
+            const control=root.querySelector('[data-key="'+key+'"]');
+            const prop=control.type==='checkbox'?'checked':'value';
+            control[prop]=$(id)[prop];
+            control.dispatchEvent(new Event('change',{bubbles:true}));
+        };
+    }
     let exporting=false;
+    function updateGIFTiming(){
+        const input=$('gifPause');
+        if(!input.validity.valid){
+            $('gifInfo').textContent='Enter a whole number from 0 to 120.';
+            return;
+        }
+        state.gifPause=preferences.gifPause=input.valueAsNumber;
+        const {seconds,frames,drawingFrames,pause}=MandalaGIF.timing(state.duration,state.gifPause);
+        $('gifInfo').textContent=+seconds.toFixed(3)+' seconds · 24 fps · '+frames+' frames'+
+            (pause?' · '+drawingFrames+' drawing + '+pause+' paused ('+(pause/24).toFixed(2)+' s)':'')+
+            (state.duration*24>drawingFrames?' · Accelerated from '+state.duration+' seconds':'');
+    }
+    $('gifPause').oninput=updateGIFTiming;
     $('gifOptions').onclick=()=>{
         if(exporting)return;
-        const {seconds,frames}=MandalaGIF.timing(state.duration);
-        $('gifInfo').textContent=seconds+' seconds · 24 fps · '+frames+' frames'+
-            (state.duration>seconds?' · Accelerated from '+state.duration+' seconds':'');
+        for(const [id,key] of Object.entries(gifFields)){
+            const input=$(id);
+            input[input.type==='checkbox'?'checked':'value']=state[key];
+        }
+        $('gifPause').value=state.gifPause;
+        updateGIFTiming();
         $('gifStatus').textContent='';
         gifDialog.showModal();
     };
     $('cancelGIF').onclick=()=>gifDialog.close();
     $('exportGIF').onclick=async()=>{
         if(exporting)return;
+        if(!$('gifPause').reportValidity())return;
+        updateGIFTiming();
         flush();
         exporting=true;
         const meter=$('gifProgress'), status=$('gifStatus');
         const size=+$('gifSize').value, snapshot=structuredClone(state), geometry=data;
-        const {frames}=MandalaGIF.timing(snapshot.duration);
+        const view=exportCamera();
+        const {drawingFrames:frames}=MandalaGIF.timing(snapshot.duration,snapshot.gifPause);
         meter.max=frames;
         meter.value=0;
         meter.hidden=false;
-        $('gifOptions').disabled=$('gifSize').disabled=$('exportGIF').disabled=true;
+        $('gifOptions').disabled=$('gifPause').disabled=$('gifSize').disabled=$('exportGIF').disabled=true;
+        for(const id of Object.keys(gifFields))$(id).disabled=true;
         let movie;
         try{
             // A detached renderer keeps the live canvas, playhead and camera independent.
             movie=new R.Renderer(document.createElement('canvas'));
             movie.resize(size);
-            movie.upload(geometry.paths,snapshot.pens.slice(0,snapshot.penCount),geometry.dots,geometry.strokes);
+            movie.upload(geometry.paths,geometry.inks,geometry.dots,geometry.strokes);
             const out=document.createElement('canvas'), tools=document.createElement('canvas');
             out.width=out.height=tools.width=tools.height=size;
             const c=out.getContext('2d',{willReadFrequently:true});
             const k=size/900;
             const [r,g,b]=snapshot.bg.slice(1).match(/../g).map(v=>parseInt(v,16));
-            const ink=.299*r+.587*g+.114*b>140?'#2b3036':'#ffffff';
+            const ink=snapshot.gifTransparent||.299*r+.587*g+.114*b>140?'#2b3036':'#ffffff';
             function pixels(t){
-                movie.draw(t);
-                c.fillStyle=snapshot.bg;
-                c.fillRect(0,0,size,size);
-                c.drawImage(movie.canvas,0,0);
+                movie.draw(t,view);
+                if(snapshot.gifTransparent)c.clearRect(0,0,size,size);
+                else{
+                    c.fillStyle=snapshot.bg;
+                    c.fillRect(0,0,size,size);
+                }
+                R.composite(c,movie.canvas,snapshot);
                 if(snapshot.exportTools){
-                    drawTools(tools,true,snapshot,geometry,t);
+                    drawTools(tools,true,snapshot,geometry,t,view);
                     c.drawImage(tools,0,0);
                 }
                 c.font=Math.max(9,11*k)+'px system-ui, sans-serif';
@@ -1068,7 +1196,7 @@
                 c.fillText(credit,size-16*k,size-12*k);
                 return c.getImageData(0,0,size,size).data;
             }
-            const encoder=MandalaGIF.encoder(size,snapshot.duration,pixels(1));
+            const encoder=MandalaGIF.encoder(size,snapshot.duration,pixels(1),snapshot.gifTransparent,snapshot.gifPause);
             let lastYield=0;
             for(let i=0;i<frames;i++){
                 if(performance.now()-lastYield>25){
@@ -1086,7 +1214,8 @@
             status.textContent='GIF export failed. '+error.message;
         }finally{
             movie?.gl?.getExtension('WEBGL_lose_context')?.loseContext();
-            $('gifOptions').disabled=$('gifSize').disabled=$('exportGIF').disabled=exporting=false;
+            $('gifOptions').disabled=$('gifPause').disabled=$('gifSize').disabled=$('exportGIF').disabled=exporting=false;
+            for(const id of Object.keys(gifFields))$(id).disabled=false;
             meter.hidden=true;
         }
     };
@@ -1489,12 +1618,10 @@
     rebuild();
     // The workshop reads the current bindings each time, even after a reset.
     workshop = MandalaLessons.mount( {
-        read: () => ( { state, data, progress, playing, renderer } ),
-        sources: { applyChange, schedule, rebuild, tick, draw, stop, exportPNG,
-            build: G.build, poses: G.poses, mesh: R.mesh, render: R.Renderer.prototype.draw,
-            trace: G.trace, linkage: G.linkage, pointBuffer: R.pointBuffer,
-            connection:G.orbits.connection, position:G.orbits.position, strokeMesh:R.strokeMesh,
-            vertex: R.VS, fragment: R.FS, svg: R.svg, holes: G.holes, profile: G.profile, cycle: G.cycle }
+        read: () => ( { state, data, progress, playing, renderer, view:exportCamera() } ),
+        sources: {applyChange, schedule, rebuild, tick, draw, stop, exportPNG, saveDraft, loadDesign,
+            render:R.Renderer.prototype.draw, finishFilter:R.finishFilter, composite:R.composite,
+            timing:MandalaGIF.timing, delay:MandalaGIF.delay, encoder:MandalaGIF.encoder, svg:R.svg}
     } );
     workshop.visible( $( 'learn' ).checked );
 }

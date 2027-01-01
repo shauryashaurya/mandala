@@ -1,4 +1,4 @@
-// Mandala separates the mathematical model from the browser interface. app.js
+// Mandalas separates the mathematical model from the browser interface. app.js
 // edits a preset and passes it to build. The renderer receives sampled paths,
 // while the overlay asks poses and penPosition for a single instant in time.
 //
@@ -46,28 +46,45 @@
     // at zero, so themes[0][2][i] selects ink i in the first palette.
     // const prevents rebinding themes. Its nested arrays remain mutable.
     const themes = [
-        [ 'Complementary', 'Copper & Teal', [ '#a2452e', '#185d63', '#db883f', '#34919a', '#71311f', '#174148' ] ],
-        [ 'Complementary', 'Indigo & Gold', [ '#3d4187', '#d49a28', '#6267b6', '#aa6b17', '#222853', '#f0ba4d' ] ],
-        [ 'Complementary', 'Plum & Lime', [ '#72376f', '#788526', '#b05a9b', '#a7b34d', '#4b244e', '#4c5918' ] ],
-        [ 'Complementary', 'Coral & Cyan', [ '#c04a45', '#1b8791', '#e17c6c', '#46bec4', '#842b30', '#185b65' ] ],
-        [ 'Complementary', 'Violet & Amber', [ '#7554ad', '#ce8f21', '#a487d1', '#edae4c', '#4d397e', '#8e5d16' ] ],
-        [ 'Harmonious', 'Forest Mist', [ '#24564e', '#3a8071', '#6ba194', '#8bae72', '#21493d', '#a3ba8b' ] ],
-        [ 'Harmonious', 'Ocean Glass', [ '#174b70', '#216e91', '#4197ac', '#67bdc1', '#294c9b', '#71a4ce' ] ],
-        [ 'Harmonious', 'Ember', [ '#752f35', '#aa493e', '#d26a40', '#d8994b', '#a45368', '#efaf68' ] ],
-        [ 'Harmonious', 'Lavender Dusk', [ '#544775', '#766797', '#9a86a9', '#b384a9', '#6b5eaa', '#bca8c8' ] ],
-        [ 'Harmonious', 'Desert Clay', [ '#8e593c', '#b97e57', '#d5a875', '#ad6957', '#6d4835', '#e0bc93' ] ],
-        [ 'Triadic', 'Jewel Box', [ '#96395e', '#237b68', '#a47822', '#c96e8e', '#56a491', '#d4a747' ] ],
-        [ 'Triadic', 'Primary Ink', [ '#b23b42', '#255d9f', '#c08f25', '#d27d7b', '#6094c7', '#e4c060' ] ],
-        [ 'Triadic', 'Peacock Carnival', [ '#8c3c92', '#1e8b91', '#bd842d', '#bc74bd', '#64b9ba', '#e3ab60' ] ],
-        [ 'Triadic', 'Vintage Circus', [ '#a14736', '#4f669c', '#87933f', '#d27a62', '#8494c1', '#b6bd75' ] ],
-        [ 'Triadic', 'Orchid Garden', [ '#844ba5', '#26876b', '#c47c35', '#b080c9', '#65b49a', '#e5ad75' ] ],
+        [ 'Complementary', 'Copper & Teal', [ '#bf3814', '#007884', '#f28708', '#003f67', '#7d1926', '#03b4a4' ] ],
+        [ 'Complementary', 'Indigo & Gold', [ '#302799', '#e58b00', '#7550eb', '#9f4900', '#10165f', '#fbc12b' ] ],
+        [ 'Complementary', 'Plum & Lime', [ '#991573', '#659600', '#e04394', '#304e0c', '#520964', '#a6c616' ] ],
+        [ 'Complementary', 'Coral & Cyan', [ '#dc303f', '#008eac', '#ff7448', '#004578', '#961243', '#0bbcb9' ] ],
+        [ 'Complementary', 'Violet & Amber', [ '#6621c5', '#ed9204', '#a04ded', '#994600', '#391376', '#fbc431' ] ],
+        [ 'Harmonious', 'Forest Mist', [ '#004638', '#79bc21', '#009b83', '#345b08', '#20c386', '#006560' ] ],
+        [ 'Harmonious', 'Ocean Glass', [ '#003b8e', '#04b3bc', '#5849d4', '#006971', '#2395f7', '#131959' ] ],
+        [ 'Harmonious', 'Ember', [ '#991133', '#ff9613', '#e93825', '#67102b', '#f55574', '#ca4b00' ] ],
+        [ 'Harmonious', 'Lavender Dusk', [ '#442086', '#dd58ad', '#6459df', '#902477', '#b199ff', '#361656' ] ],
+        [ 'Harmonious', 'Desert Clay', [ '#9d2d1b', '#ed951d', '#ca4250', '#5c2318', '#f5773c', '#a45907' ] ],
+        [ 'Triadic', 'Jewel Box', [ '#b20b54', '#008460', '#e59c00', '#6d0f57', '#14bda1', '#b55300' ] ],
+        [ 'Triadic', 'Primary Ink', [ '#d21439', '#124ad2', '#edab00', '#8a1238', '#038dc9', '#ef6413' ] ],
+        [ 'Triadic', 'Peacock Carnival', [ '#8e18b2', '#008d95', '#f38806', '#481478', '#0abbad', '#ba4806' ] ],
+        [ 'Triadic', 'Vintage Circus', [ '#bb2316', '#2545aa', '#85a309', '#f1693b', '#151e69', '#37722b' ] ],
+        [ 'Triadic', 'Orchid Garden', [ '#7925bd', '#008558', '#f1730c', '#c448d9', '#014d4a', '#eca820' ] ],
 
         // Append new palettes to preserve the numeric theme indices in preset().
         // The first three inks are visible together on the classic rosette.
-        [ '<3', 'Cherry Bonbon', [ '#d51d49', '#f667a1', '#8f388e', '#ff8057', '#ffbe48', '#ed4565' ] ],
-        [ '<3', 'Peach Sorbet', [ '#ef6227', '#ffb524', '#e3396a', '#ffa074', '#bb478d', '#ffd16b' ] ],
-        [ '<3', 'Violet Macaron', [ '#7535ae', '#e54b99', '#ff8854', '#ae73df', '#cf254e', '#ffc34c' ] ]
+        [ '<3', 'Cherry Bonbon', [ '#d80d43', '#811480', '#ff910c', '#fa4a93', '#821232', '#f4522b' ] ],
+        [ '<3', 'Peach Sorbet', [ '#e24b0b', '#b31968', '#f6ac11', '#792172', '#ff8059', '#d92044' ] ],
+        [ '<3', 'Violet Macaron', [ '#6821bd', '#f5681d', '#d01273', '#3e1876', '#f9ae17', '#b346eb' ] ]
     ];
+
+    // Primaries alternate hue and value in the swatches. Keep a gradient
+    // within one hue family so its RGB midpoint retains chroma.
+    function assignInk(pen,theme,i){
+        const ink=themes[theme][2][i];
+        const rgb=ink.slice(1).match(/../g).map(v=>parseInt(v,16));
+        const lo=Math.min(...rgb), hi=Math.max(...rgb);
+        const peak=hi<180?239:hi>220?158:245;
+        const direction=i%2?1:2;
+        pen.color=ink;
+        pen.color2='#'+rgb.map((v,j)=>{
+            const neighbour=rgb[(j+direction)%3];
+            const channel=(.8*v+.2*neighbour-lo)/(hi-lo);
+            return Math.round(8+channel*(peak-8)).toString(16).padStart(2,'0');
+        }).join('');
+        return pen;
+    }
 
     // Default arguments apply when omitted or explicitly undefined. Parentheses
     // around the object tell the arrow to return a literal instead of opening
@@ -88,19 +105,18 @@
 
     // A factory evaluates its object literal on every call. Two pens can start
     // with identical field values and still be edited independently.
-    const makePen = ( i ) => (
+    const makePen = ( i ) => assignInk(
         {
             enabled: true,
             angle: i * 120,
             radius: 78,
-            color: themes[ 0 ][ 2 ][ i ],
             width: 1.55,
-            opacity: 0.82,
+            opacity: 0.93,
             dash: 'solid',
             shade: 'solid',
-            color2: '#d4a060'
+            fadeMode:'none',widthMode:'none',fadeMin:5,widthMin:12,waves:6,trail:20,reach:320,reverse:false
         }
-    );
+    , 0, i );
 
     // Construct a fresh model for each reset. The local binding s is constant,
     // but assignments such as s.tools = [...] replace properties on the object.
@@ -135,7 +151,13 @@
             bg: '#f8f5ef',
             checker: false,
             exportSize: 1800,
-            exportTools: false
+            exportTools: false,
+            exportArea: 'full',
+            gifTransparent: false,
+            smoothing: 0, smoothStrength:1, effectsEnabled:true, gifPause:0,
+            links: {mode:'trace',gap:15,instants:360,bend:0,detail:12,midpoint:false,fade:false,tail:60},
+            cycleColors: false,
+            finish: {shadow:0,blur:0,glow:0}
         };
 
         // Strict equality compares the preset key without type conversion.
@@ -207,8 +229,7 @@
         s.pens.forEach( ( p, i ) =>
         {
             p.angle = i * 360 / s.penCount;
-            p.color = themes[ s.theme ][ 2 ][ i ];
-            p.color2 = themes[ s.theme ][ 2 ][ ( i + 1 ) % 6 ];
+            assignInk(p,s.theme,i);
             p.radius = i % 2 === 0 ? 78 : 58;
         }
         );
@@ -342,7 +363,123 @@
 
     // Sample the trajectories first and scale them in a second pass. Every
     // animation frame then uses the same bounds, even at partial progress.
-    function build ( s, mechanism = rolling )
+    // One drive turn is the input angle used by the drawing machine.
+    // The polar rose sometimes closes after only half a turn.
+    function roseTurns(p){
+        const g=gcd(p.n,p.d), d=p.d/g;
+        return d*(p.n/g%2 && d%2 ? .5 : 1);
+    }
+    function revolutions(s){
+        const p=s.params;
+        switch(s.system){
+            case 'guilloche':return p.passes;
+            case 'rhodonea':return roseTurns(p)*s.turns;
+            case 'phyllotaxis':return (p.seeds-1)*p.angle/360;
+            case 'orbital':return Math.abs(s.bodies[0].rate)*p.span;
+            case 'attractor':return p.steps/1000;
+            case 'hypercube':return p.dimensions;
+            default:return s.turns;
+        }
+    }
+
+    // A triangular moving average rounds abrupt changes of direction. Wrap only
+    // closed samples, keeping both endpoints of open drawings anchored.
+    function smooth(path,passes,closed,strength=1){
+        const n=path.length/2-1;
+        if(!passes||!strength||n<2)return;
+        const temp=new Float32Array(path.length);
+        // A triangular kernel of radius one is the original 1:2:1 pass.
+        const radius=Math.min(strength,n-1), weight=(radius+1)**2;
+        for(let k=0;k<passes;k++){
+            temp.set(path);
+            for(let i=closed?0:1;i<n;i++){
+                let x=0,y=0;
+                for(let d=-radius;d<=radius;d++){
+                    const j=closed?(i+d+n)%n:clamp(i+d,0,n);
+                    const w=radius+1-Math.abs(d);
+                    x+=w*temp[2*j];
+                    y+=w*temp[2*j+1];
+                }
+                path[2*i]=x/weight;
+                path[2*i+1]=y/weight;
+            }
+            if(closed)path.set(path.subarray(0,2),2*n);
+        }
+    }
+    function sample(path,u){
+        const n=path.length/2-1, x=clamp(u,0,1)*n;
+        const i=Math.min(n-1,Math.floor(x)), f=x-i;
+        return [0,1].map(j=>(1-f)*path[2*i+j]+f*path[2*i+2+j]);
+    }
+
+    function spiroLinks(s,data,closed){
+        const p=s.links, active=data.inks.flatMap((pen,i)=>pen.enabled?[i]:[]);
+        const between=p.mode==='pens' && active.length>1;
+        const gap=between?0:p.gap/100;
+        const span=closed?1:1-gap;
+        const count=p.instants, extra=p.midpoint?2:0;
+        const detail=p.bend?Math.min(p.detail,Math.floor(60000/count)-1-extra):1;
+        const stride=detail+1+extra, ranges=[];
+        for(let k=0;k<count;k++){
+            ranges.push({start:k*stride,size:detail+1,k,type:'stroke'});
+            if(extra)ranges.push({start:k*stride+detail+1,size:2,k,type:'midpoint'});
+        }
+        const source=data.paths;
+        const targets=source.map((_,i)=>between?active[active.indexOf(i)+1]:i);
+        const paths=source.map((path,i)=>{
+            const out=new Float32Array(2*stride*count);
+            if(!data.inks[i].enabled || targets[i]===undefined){
+                data.inks[i].enabled=false;
+                return out;
+            }
+            const chord=u=>{
+                const t=u*span, v=t+gap;
+                return orbits.connection(sample(path,t),sample(source[targets[i]],v>1&&closed?v-1:v),p.bend);
+            };
+            for(let k=0;k<count;k++){
+                const c=chord(k/count);
+                let j=2*k*stride;
+                for(let q=0;q<=detail;q++){
+                    out.set(orbits.evaluate(c,q/detail),j);
+                    j+=2;
+                }
+                if(extra){
+                    for(const {a,b} of [c,chord((k+1)/count)]){
+                        out[j++]=(a[0]+b[0])/2;
+                        out[j++]=(a[1]+b[1])/2;
+                    }
+                }
+            }
+            return out;
+        });
+        data.link={between,span,gap,targets,source,sourceSteps:data.steps};
+        data.paths=paths;
+        data.steps=count;
+        data.strokes={count,detail,ranges,per:extra?2:1,tail:p.fade?Math.min(count,p.tail):0};
+    }
+
+    function build(s,mechanism=rolling){
+        const data=s.system==='orbital'?orbits.build(s):s.system?buildSystem(s):buildSpiro(s,mechanism);
+        // Renderer-only ink metadata never enters the editable settings.
+        data.inks=s.pens.slice(0,s.penCount).map(p=>({...p}));
+        if(!s.system){
+            const closed=data.paths.map(path=>Math.hypot(path[0]-path.at(-2),path[1]-path.at(-1))<.001);
+            data.paths.forEach((path,i)=>smooth(path,s.smoothing,closed[i],s.smoothStrength));
+            if(s.links.mode!=='trace')spiroLinks(s,data,closed.every((v,i)=>v||!data.inks[i].enabled));
+        }
+        data.revolutions=revolutions(s)*(data.link?.span??1);
+        data.inks.forEach(p=>p.turnCount=data.revolutions);
+        if(s.cycleColors){
+            data.inks.forEach((pen,i)=>{
+                pen.cycle=Array.from({length:6},(_,k)=>s.pens[(i+k)%6].color);
+                pen.secondary=Array.from({length:6},(_,k)=>s.pens[(i+k)%6].color2);
+                pen.revolutions=data.revolutions;
+            });
+        }
+        return data;
+    }
+
+    function buildSpiro ( s, mechanism )
     {
         if ( s.system === 'orbital' ) return orbits.build(s);
         if ( s.system ) return buildSystem( s );
@@ -545,8 +682,7 @@
         {
             p.angle = ( i*23 + j*47 ) % 360;
             p.radius = 94 - i%4*6 - j*12;
-            p.color = themes[s.theme][2][j];
-            p.color2 = themes[s.theme][2][(j+1)%6];
+            assignInk(p,s.theme,j);
             p.width = i%3 === 0 ? 2 : 1.25;
         } );
         return s;
@@ -568,8 +704,7 @@
             p.radius = +clamp( depth * ( 1 - u * openness / 120 ), 5, 98 ).toFixed( 2 );
             p.angle = +( u * 160 / symmetry ).toFixed( 2 );
             p.width = symmetry >= 17 || count >= 4 ? 1 : 1.75;
-            p.color = themes[ theme ][ 2 ][ i ];
-            p.color2 = themes[ theme ][ 2 ][ ( i + 1 ) % 6 ];
+            assignInk(p,theme,i);
         } );
         return s;
     }
@@ -606,9 +741,163 @@
         [ 'phase', 'Phase difference (°)', 0, 360 ],
         [ 'height', 'Vertical amplitude (%)', 25, 150 ]
     ];
+    // Advance each autonomous flow in order. Reuse its samples for scrubbing.
+    const flows=[
+        {
+            name:'Lorenz', h:.006, start:[1,1,1],
+            fields:[['a','σ · coupling',7,15,.1],['b','ρ · forcing',20,45,.1],['c','β · damping',1.8,4,.0001]],
+            derivative:([x,y,z],{a,b,c})=>[a*(y-x),x*(b-z)-y,x*y-c*z],
+            equations:['dx/dt = $a · (y−x)','dy/dt = x · ($b−z) − y','dz/dt = x · y − $c · z']
+        },{
+            name:'Rössler', h:.02, start:[.1,0,0],
+            fields:[['a','a · spiral growth',.1,.22,.001],['b','b · vertical input',.15,.4,.01],['c','c · folding',4,8,.1]],
+            derivative:([x,y,z],{a,b,c})=>[-y-z,x+a*y,b+z*(x-c)],
+            equations:['dx/dt = −y−z','dy/dt = x + $a · y','dz/dt = $b + z · (x−$c)']
+        },{
+            name:'Thomas', h:.08, start:[1.1,1.9,.3],
+            fields:[['a','b · damping',.15,.3,.0001]],
+            derivative:([x,y,z],{a})=>[Math.sin(y)-a*x,Math.sin(z)-a*y,Math.sin(x)-a*z],
+            equations:['dx/dt = sin(y) − $a · x','dy/dt = sin(z) − $a · y','dz/dt = sin(x) − $a · z']
+        },{
+            name:'Aizawa', h:.014, start:[.1,0,0],
+            fields:[['a','a · growth',.8,1.05,.01],['b','b · damping',.6,.85,.01],
+                ['c','c · vertical input',.5,.75,.01],['d','d · rotation',2,5,.05],
+                ['e','e · coupling',.1,.4,.01],['f','f · asymmetry',0,.2,.01]],
+            derivative:([x,y,z],{a,b,c,d,e,f})=>[(z-b)*x-d*y,d*x+(z-b)*y,c+a*z-z**3/3-(x*x+y*y)*(1+e*z)+f*z*x**3],
+            equations:['dx/dt = (z−$b) · x − $d · y','dy/dt = $d · x + (z−$b) · y','dz/dt = $c + $a · z − z³/3 − (x²+y²) · (1+$e · z) + $f · z · x³']
+        },{
+            name:'Halvorsen', h:.006, start:[-.48,-.48,-.1],
+            fields:[['a','a · damping',1.25,1.9,.01]],
+            derivative:([x,y,z],{a})=>[-a*x-4*y-4*z-y*y,-a*y-4*z-4*x-z*z,-a*z-4*x-4*y-x*x],
+            equations:['dx/dt = −$a · x − 4 · y − 4 · z − y²','dy/dt = −$a · y − 4 · z − 4 · x − z²','dz/dt = −$a · z − 4 · x − 4 · y − x²']
+        },{
+            name:'Chen', h:.003, start:[-9,-5,14],
+            fields:[['a','a · coupling',30,40,.1],['b','b · damping',2,4,.01],['c','c · growth',24,30,.1]],
+            derivative:([x,y,z],{a,b,c})=>[a*(y-x),(c-a)*x-x*z+c*y,x*y-b*z],
+            equations:['dx/dt = $a · (y−x)','dy/dt = ($c−$a) · x − x · z + $c · y','dz/dt = x · y − $b · z']
+        }
+    ];
+    const attractorSpec={
+        name:'Attractors',
+        hint:'Choose a flow in Starting point. Discard the initial transient, then rotate the projection. Some coefficients produce a repeating orbit or a fixed point.',
+        fields:[['steps','Integration steps',1000,60000,100],['discard','Discard initial steps',0,5000,50],
+            ['yaw','View rotation (°)',-180,180],['pitch','View tilt (°)',-90,90]],
+        examples:[
+            ['Lorenz · Butterfly',13000,1000,0,90,10,28,2.6667],
+            ['Lorenz · Twin scrolls',16000,800,38,62,10,35,2.9],
+            ['Rössler · Ribbon',18000,1200,0,20,.2,.2,5.7],
+            ['Rössler · Fold',22000,1600,-30,66,.19,.2,6.2],
+            ['Thomas · Lattice',20000,800,45,35,.2082],
+            ['Thomas · Drift',24000,1000,-22,62,.185],
+            ['Aizawa · Shell',18000,800,0,45,.95,.7,.6,3.5,.25,.1],
+            ['Aizawa · Vortex',16000,600,25,6,.95,.7,.6,3.5,.25,.1],
+            ['Halvorsen · Pinwheel',18000,900,45,35,1.4],
+            ['Halvorsen · Arch',14000,600,0,75,1.4],
+            ['Chen · Wings',20000,1000,0,90,35,3,28],
+            ['Chen · Double scroll',17000,750,-35,50,35,3,28]
+        ]
+    };
+    const flowFor=example=>flows[Math.floor(example/2)];
+    function systemFields(system,example){
+        const fields=systems[system].fields;
+        return system==='attractor'?[...fields,...flowFor(example).fields]:fields;
+    }
+    function integrate(point,p,flow){
+        const {h,derivative:f}=flow;
+        const offset=(k,s)=>point.map((v,i)=>v+s*k[i]);
+        const a=f(point,p), b=f(offset(a,h/2),p), c=f(offset(b,h/2),p), d=f(offset(c,h),p);
+        return point.map((v,i)=>v+h*(a[i]+2*b[i]+2*c[i]+d[i])/6);
+    }
+    function trajectory(s){
+        const p=s.params, flow=flowFor(s.example);
+        let xyz=flow.start;
+        const yaw=radians(p.yaw), pitch=radians(p.pitch);
+        const points=[], min=[Infinity,Infinity], max=[-Infinity,-Infinity];
+        for(let i=-p.discard;i<=p.steps;i++){
+            if(i!==-p.discard)xyz=integrate(xyz,p,flow);
+            if(xyz.some(v=>!Number.isFinite(v)||Math.abs(v)>1e5))break;
+            if(i<0)continue;
+            const [x,y]=rotate(xyz,yaw);
+            const xy=[x,y*Math.cos(pitch)-xyz[2]*Math.sin(pitch)];
+            points.push(xy);
+            for(let j=0;j<2;j++){
+                min[j]=Math.min(min[j],xy[j]);
+                max[j]=Math.max(max[j],xy[j]);
+            }
+        }
+        const truncated=points.length!==p.steps+1;
+        if(points.length<2)return {points:[[0,0],[0,0]],center:[0,0],truncated:true};
+        const center=min.map((v,j)=>(v+max[j])/2);
+        for(const xy of points){xy[0]-=center[0];xy[1]-=center[1]}
+        return {points,center,truncated};
+    }
+
+    const cubeSpec={
+        name:'Hypercube projections',
+        hint:'Each extra dimension doubles the vertices. Start with a radial view, then rotate a coordinate plane. For nested cubes, reduce the last axis and raise perspective.',
+        fields:[['dimensions','Dimensions',3,10],['spin','First and last axes (°)',-180,180],
+            ['tilt','Second and third axes (°)',-180,180],['depth','Perspective (%)',0,65],
+            ['last','Last axis length (%)',0,150],['angle','Page rotation (°)',-180,180]],
+        examples:[
+            ['4D · Tesseract',4,0,0,0,100,0],
+            ['5D · Penteract',5,0,0,0,100,0],
+            ['3D · Cube',3,0,0,0,100,0],
+            ['4D · Nested cubes',4,0,15,38,0,0],
+            ['6D · Hexeract',6,0,0,0,100,0],
+            ['7D · Seven axes',7,0,0,0,100,0],
+            ['8D · Eight axes',8,0,0,0,100,0],
+            ['9D · Nine axes',9,0,0,0,100,0],
+            ['10D · Ten axes',10,0,0,0,100,0],
+            ['5D · Folded star',5,28,-18,21,75,12]
+        ]
+    };
+
+    // One bit per coordinate. Flipping one bit joins adjacent corners.
+    // Visit only the zero end of that bit so each edge appears exactly once.
+    function buildCube(s){
+        const p=s.params, n=p.dimensions, count=1<<n;
+        const axes=Array.from({length:n},(_,i)=>{
+            const angle=radians(p.angle)+Math.PI*i/n;
+            const length=i===n-1?p.last/100:1;
+            return [length*Math.cos(angle),length*Math.sin(angle)];
+        });
+        const vertices=Array.from({length:count},(_,mask)=>{
+            const v=axes.map((_,i)=>mask&(1<<i)?1:-1);
+            [v[0],v[n-1]]=rotate([v[0],v[n-1]],radians(p.spin));
+            [v[1],v[2]]=rotate([v[1],v[2]],radians(p.tilt));
+            // The final coordinate has magnitude at most sqrt(2) after spin.
+            // In 3D the second rotation can raise that bound to sqrt(3).
+            const divisor=1-p.depth/100*v[n-1]/Math.sqrt(n===3?3:2);
+            return [0,1].map(d=>axes.reduce((sum,a,i)=>sum+a[d]*v[i],0)/divisor);
+        });
+        const ranges=[];
+        for(let axis=0;axis<n;axis++){
+            const bit=1<<axis;
+            for(let a=0;a<count;a++)if(!(a&bit)){
+                const k=ranges.length;
+                ranges.push({k,start:2*k,size:2,a,b:a|bit,axis});
+            }
+        }
+        const steps=ranges.length;
+        const extent=Math.max(...vertices.map(([x,y])=>Math.hypot(x,y)));
+        const scale=4*s.zoom/extent;
+        const paths=s.pens.slice(0,s.penCount).map(pen=>{
+            const points=vertices.map(v=>transformed(v,pen).map(x=>450+x*scale));
+            const path=new Float32Array(steps*4);
+            for(const {k,a,b} of ranges){
+                path.set(points[a],4*k);
+                path.set(points[b],4*k+2);
+            }
+            return path;
+        });
+        return {paths,scale,extent,steps,cube:{vertices},strokes:{count:steps,detail:1,per:1,tail:0,ranges}};
+    }
+
     const orbits = typeof module !== 'undefined' && module.exports ? require('./orbits.js') : root.MandalaOrbits;
     const systems = {
         orbital: orbits.spec,
+        attractor: attractorSpec,
+        hypercube:cubeSpec,
         pintograph: {
             name: 'Pintograph', fields: crankFields,
             hint: 'Two crank pins move the ends of equal arms. Their intersection carries the pen. Reverse the right crank with a negative rate.',
@@ -715,7 +1004,7 @@
         const s = preset();
         s.system = system;
         s.example = example;
-        s.params = Object.fromEntries( spec.fields.map( ( [key],i ) => [key,row[i+1]] ) );
+        s.params = Object.fromEntries( systemFields(system,example).map( ( [key],i ) => [key,row[i+1]] ) );
         s.tools = [];
         s.turns = spec.turns || 1;
         s.zoom = 100;
@@ -726,12 +1015,12 @@
         {
             p.angle = i * (system === 'roseEngine' ? 1.5 : 4);
             p.radius = 100 - i*5;
-            p.width = system === 'phyllotaxis' ? 9 : system === 'guilloche' ? 1 : 1.65;
-            p.opacity = .85;
-            p.color = themes[s.theme][2][i];
-            p.color2 = themes[s.theme][2][(i+1)%6];
-            p.shade = 'gradient';
+            p.width = system==='hypercube' ? Math.max(.55,3.5-s.params.dimensions*.4) : system === 'attractor' ? 1 : system === 'phyllotaxis' ? 9 : system === 'guilloche' ? 1 : 1.65;
+            p.opacity = system==='hypercube' ? Math.min(.95,3.6/s.params.dimensions) : system==='attractor' ? .68 : .94;
+            assignInk(p,s.theme,i);
+            p.shade = system==='hypercube' ? 'solid' : 'gradient';
         } );
+        if(system==='hypercube')s.cycleColors=true;
         return system === 'orbital' ? orbits.design(s,example) : s;
     }
 
@@ -773,7 +1062,8 @@
     // Each primitive is either [cx,cy,r] or [x1,y1,x2,y2].
     function trace ( s, u, guides )
     {
-        const p = s.params, t = TAU*u, phase = radians(p.phase || 0);
+        const base=s.system==='harmonograph'||s.system==='lissajous'?1:s.turns;
+        const p = s.params, t = TAU*u*base, phase = radians(p.phase || 0);
         switch ( s.system )
         {
             case 'pintograph':
@@ -848,9 +1138,23 @@
     function systemGuides ( s, data, progress )
     {
         if (s.system === 'orbital') return orbits.guides(s,data,progress);
+        if(data.cube){
+            const k=Math.floor(progress*data.steps)-1, lines=[], tips=[];
+            if(k>=0)data.paths.forEach((path,i)=>{
+                if(!s.pens[i].enabled)return;
+                const [x,y,a,b]=path.subarray(k*4,k*4+4);
+                lines.push([x,y,a,b]);
+                if(s.showHoles)tips.push([x,y,s.pens[i].color],[a,b,s.pens[i].color]);
+            });
+            return {lines,tips};
+        }
         const lines = [];
         const i = data.dots ? Math.max(0,Math.floor(progress*(data.steps+1))-1) : Math.floor(progress*data.steps);
-        const tip = trace( s, i/data.steps, lines );
+        const tip = data.flow ? data.flow.points[i] : trace( s, i/data.steps, lines );
+        if(data.flow){
+            const r=data.extent*.12;
+            lines.push([tip[0]-r,tip[1],tip[0]+r,tip[1]],[tip[0],tip[1]-r,tip[0],tip[1]+r]);
+        }
         const active = data.dots && progress*(data.steps+1)<1 ? [] : s.pens.slice(0,s.penCount).filter(p=>p.enabled);
         const pen = active[0] || s.pens[0];
         const screen = ( xy,p ) => transformed(xy,p).map(v=>450+v*data.scale);
@@ -864,16 +1168,18 @@
 
     function buildSystem ( s )
     {
+        if(s.system==='hypercube')return buildCube(s);
         const p = s.params;
         const dots = s.system === 'phyllotaxis';
-        const cycles = s.system === 'guilloche' ? p.passes : s.system === 'rhodonea' ? p.d/gcd(p.n,p.d) : s.turns;
-        const steps = dots ? p.seeds-1 : Math.min(60000,Math.ceil(cycles*s.samplesPerTurn));
+        const cycles = s.system === 'guilloche' ? p.passes : s.system === 'rhodonea' ? s.turns*p.d/gcd(p.n,p.d) : s.turns;
+        const flow=s.system==='attractor'?trajectory(s):null;
+        const steps = flow ? flow.points.length-1 : dots ? p.seeds-1 : Math.min(60000,Math.ceil(cycles*s.samplesPerTurn));
         const pens = s.pens.slice(0,s.penCount);
         const paths = pens.map( () => new Float32Array(2*(steps+1)) );
         let extent = 1;
         for ( let i=0; i<=steps; i++ )
         {
-            const point = trace(s,i/steps);
+            const point = flow ? flow.points[i] : trace(s,i/steps);
             // Normalize against the original curve. Otherwise changing a
             // single layer's scale would be undone by automatic fitting.
             extent = Math.max(extent,Math.abs(point[0]),Math.abs(point[1]));
@@ -891,15 +1197,16 @@
         const guideExtent = p.arm ? p.arm+Math.max(p.left,p.right) :
             s.system === 'fourier' ? p.r1+p.r2+p.r3+p.r4 :
             s.system === 'harmonograph' || s.system === 'lissajous' ? 150 : extent;
-        return { paths, steps, dots, cycles, scale, extent:Math.max(extent,guideExtent) };
+        return { flow, paths, steps, dots, cycles, scale, extent:Math.max(extent,guideExtent) };
     }
 
     const rolling = { poses, penPosition };
     const api =
     {
-        TAU, clamp, shapes, themes, preset, makeTool, makePen, profile, poses, penPosition, build,
+        TAU, clamp, shapes, themes, assignInk, preset, makeTool, makePen, profile, poses, penPosition, build,
         cycle, holes, layouts, gallery, collections, design, outline, rolling,
-        systems, systemDesign, trace, linkage, systemGuides, orbits
+        systems, systemDesign, trace, linkage, systemGuides, orbits, revolutions, roseTurns, smooth, sample,
+        flowFor, systemFields, integrate, trajectory, buildCube, rotate
     };
 
     // typeof can probe an undeclared global. Short-circuit evaluation skips

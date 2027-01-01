@@ -36,6 +36,7 @@ uniform vec3 u_camera;
 uniform float u_dot;
 in vec2 a_metric;
 in float a_t;
+out vec2 v_pos;
 out vec2 v_metric;
 out float v_t;
 
@@ -47,6 +48,7 @@ void main()
     gl_PointSize = max(1.0, u_dot);
 
     // The rasterizer interpolates these outputs across each triangle.
+    v_pos = a_position;
     v_metric = a_metric;
     v_t = a_t;
 }
@@ -63,20 +65,44 @@ uniform vec3 u_color, u_color2;
 uniform float u_opacity, u_width, u_dash, u_shade, u_pixel;
 uniform float u_dot;
 uniform vec2 u_history;
+uniform vec3 u_inks[12];
+uniform vec2 u_turns;
 out vec4 outColor;
+in vec2 v_pos;
+uniform vec4 u_modes, u_shape;
+uniform vec3 u_head;
+
+float intensity(float id, float low){
+    float m=abs(id), y=1.;
+    if(m==0.)return 1.;
+    if(m==1. || m==4. || m==5.){
+        float pulses=m==4.?u_shape.x:m==5.?u_shape.y:1.;
+        y=sin(3.14159265*v_t*pulses);
+        y*=y;
+    }
+    if(m==2.)y=v_t;
+    if(m==3.)y=1.-v_t;
+    if(m==6.)y=distance(v_pos,vec2(450.))/u_shape.z;
+    if(m==7.)y=1.-distance(v_pos,u_head.xy)/u_shape.z;
+    if(m==8.)y=1.-(u_head.z-v_t)/u_shape.w;
+    y=clamp(y,0.,1.);
+    return mix(low,1.,id<0.?1.-y:y);
+}
 
 void main()
 {
     // Signed distance across the strip gives a smooth transition at both edges.
+    float taper=intensity(u_modes.y,u_modes.w);
+    float width=u_width*taper;
     float edge = 1.0 - smoothstep(
-        u_width * .5 - u_pixel * .55,
-        u_width * .5 + u_pixel * .55,
+        width * .5 - u_pixel * .55,
+        width * .5 + u_pixel * .55,
         abs( v_metric.x )
     );
     if ( u_dot > 0.0 )
     {
         float radius = length(gl_PointCoord - vec2(.5));
-        edge = 1.0 - smoothstep(.5 - .8 / u_dot, .5, radius);
+        edge = 1.0 - smoothstep(.5*taper - .8 / u_dot, .5*taper, radius);
     }
 
     // Distance along the path repeats the pattern independently of sample density.
@@ -99,23 +125,28 @@ void main()
                 && mod( d, period * 2.0 ) < period * 1.55 ) ) ? 1.0 : 0.0;
     }
 
-    vec3 c = u_color;
-    float alpha = u_opacity;
+    vec3 first = u_color, second = u_color2;
+    if (u_turns.x > 0.0) {
+        // Each separate connector carries its end fraction. Recover the
+        // observation index so color changes agree with point sampling.
+        float t = u_turns.y > 0.0 ? (round(v_t*u_turns.y)-1.0)/u_turns.y : v_t;
+        int i = int(mod(floor(max(0.0,t)*u_turns.x+0.00001),6.0));
+        first=u_inks[i];
+        second=u_inks[i+6];
+    }
+    vec3 c = first;
+    float alpha = u_opacity * intensity(u_modes.x,u_modes.z);
     alpha *= clamp(1.0 - (u_history.x - v_t)*u_history.y, 0.0, 1.0);
 
     if ( u_shade == 1.0 )
     {
-        c = mix( u_color, u_color2, v_t );
+        c = mix( first, second, v_t );
     }
 
-    if ( u_shade == 2.0 )
-    {
-        alpha *= .3 + .7 * sin( 3.14159265 * v_t );
-    }
 
     if ( u_shade == 3.0 )
     {
-        c = mix( u_color, u_color2, u_dot > 0.0 ? .3 : clamp( abs( v_metric.x ) / max( .1, u_width * .5 ), 0.0, 1.0 ) );
+        c = mix( first, second, u_dot > 0.0 ? .3 : clamp( abs( v_metric.x ) / max( .1, u_width * .5 ), 0.0, 1.0 ) );
     }
 
     outColor = vec4( c, alpha * edge * dash );
@@ -205,14 +236,147 @@ void main()
         }
         return out;
     }
+    // Keep these modes in the same order as intensity() in the fragment shader.
+    const profiles=[
+        ['none','Constant','Keeps the selected value throughout the path.'],
+        ['ends','Fade in and out','Starts low, reaches full strength halfway through the entire drawing and fades back down at the end.'],
+        ['grow','Build up','Grows steadily from the minimum at the start to full strength at the end.'],
+        ['shrink','Taper off','Starts at full strength and tapers down to the minimum at the end.'],
+        ['wave','Periodic wave','Repeats a smooth pulse across the entire path. Set the number of pulses below.'],
+        ['turn','Per revolution','Pulses once per drive turn. For attractors one pulse spans 1,000 steps.'],
+        ['radius','Distance from center','Grows from the artboard center to full strength at the chosen radius.'],
+        ['tip','Distance from tip','Strongest near the latest drawn point. Earlier crossings nearby also brighten or thicken.'],
+        ['trail','Trailing length','The newest ink is strongest. Older ink falls to the minimum over a percentage of the full timeline.']
+    ];
+    const modeIndex=name=>Math.max(0,profiles.findIndex(([id])=>id===name));
+    const saturate=x=>Math.max(0,Math.min(1,x));
+    function intensity(mode,p,t,x,y,head){
+        switch(mode){
+            case 'ends':return Math.sin(Math.PI*t)**2;
+            case 'grow':return t;
+            case 'shrink':return 1-t;
+            case 'wave':return Math.sin(Math.PI*t*p.waves)**2;
+            case 'turn':return Math.sin(Math.PI*t*p.turnCount)**2;
+            case 'radius':return saturate(Math.hypot(x-450,y-450)/p.reach);
+            case 'tip':return saturate(1-Math.hypot(x-head.x,y-head.y)/p.reach);
+            case 'trail':return saturate(1-(head.t-t)*100/p.trail);
+            default:return 1;
+        }
+    }
+    function factor(mode,min,p,t,x,y,head){
+        if(!mode||mode==='none')return 1;
+        const value=intensity(mode,p,t,x,y,head);
+        return min/100+(1-min/100)*(p.reverse?1-value:value);
+    }
+    const variable=p=>p.fadeMode&&p.fadeMode!=='none'||p.widthMode&&p.widthMode!=='none';
+    function latest(path,strokes,n){
+        const r=strokes?.ranges[n*strokes.per-1];
+        const i=r?r.start+r.size-1:Math.max(0,n-1);
+        return {x:path[i*2],y:path[i*2+1],t:strokes?n/strokes.count:i/(path.length/2-1)};
+    }
+    function brush(p,t,x,y,head){
+        return {
+            width:p.width*factor(p.widthMode,p.widthMin,p,t,x,y,head),
+            alpha:p.opacity*factor(p.fadeMode,p.fadeMin,p,t,x,y,head)
+        };
+    }
+
+    // Canvas and SVG share short runs. Split long straight chords too, so a
+    // spatial taper is visible even when the connector has only two vertices.
+    function styledRuns(path,p,s,progress,emit){
+        const steps=path.length/2-1, end=Math.floor(progress*(s?s.count:steps));
+        if(!end||!path.length)return;
+        const head=latest(path,s,s?end:end+1);
+        const spatial=[p.fadeMode,p.widthMode].some(m=>m==='tip'||m==='radius');
+        const periods=Math.max(1,...[p.fadeMode,p.widthMode].map(m=>m==='turn'?p.turnCount:m==='wave'?p.waves:0));
+        const chunk=spatial?1:Math.max(1,Math.floor(steps/Math.max(480,periods*32)));
+        function segment(i,j,t,ink,opacity,offset){
+            const ax=path[2*i],ay=path[2*i+1],dx=path[2*j]-ax,dy=path[2*j+1]-ay;
+            const length=Math.hypot(dx,dy);
+            const pieces=spatial?Math.min(64,Math.max(1,Math.ceil(length/8))):1;
+            for(let k=0;k<pieces;k++){
+                const f=(k+.5)/pieces;
+                const style=brush(p,t,ax+dx*f,ay+dy*f,head);
+                if(style.alpha>0)emit(i,j,k,pieces,ink,opacity*style.alpha,style.width,offset+length*k/pieces);
+            }
+        }
+        if(s){
+            visitStrokes(s,p,progress,({start,size,k},color,alpha)=>{
+                let distance=0;
+                for(let i=start;i<start+size-1;i++){
+                    segment(i,i+1,(k+1)/s.count,color,alpha/p.opacity,distance);
+                    distance+=Math.hypot(path[2*i+2]-path[2*i],path[2*i+3]-path[2*i+1]);
+                }
+            });
+            return;
+        }
+        let distance=0;
+        for(let i=0;i<end;){
+            const j=Math.min(end,i+runLength(p,i,steps,chunk)), t=(i+j)/(2*steps);
+            const {color,color2}=inkAt(p,i/steps);
+            const f=p.shade==='gradient'?t:p.shade==='bevel'?.3:0;
+            const b=hex(color2);
+            const ink=f?'rgb('+hex(color).map((v,k)=>Math.round(255*(v+(b[k]-v)*f))).join(',')+')':color;
+            segment(i,j,t,ink,1,distance);
+            for(;i<j;i++)distance+=Math.hypot(path[2*i+2]-path[2*i],path[2*i+3]-path[2*i+1]);
+        }
+    }
+    function coordinates(path,i,j,k,pieces,point){
+        if(pieces===1){
+            for(let n=i;n<=j;n++)point(path[2*n],path[2*n+1]);
+            return;
+        }
+        for(let n=k;n<=k+1;n++){
+            const t=n/pieces;
+            point(path[2*i]*(1-t)+path[2*j]*t,path[2*i+1]*(1-t)+path[2*j+1]*t);
+        }
+    }
+
+
+    function inkAt(p,t){
+        if(!p.cycle)return p;
+        const i=Math.floor(t*p.revolutions+1e-8)%6;
+        return {color:p.cycle[i],color2:p.secondary[i]};
+    }
+    // A color run can end before the next gradient approximation chunk.
+    function runLength(p,start,steps,chunk){
+        if(!p.cycle||!p.revolutions)return chunk;
+        const next=Math.floor(start/steps*p.revolutions+1e-8)+1;
+        return Math.min(chunk,Math.max(1,Math.ceil(next*steps/p.revolutions-1e-8)-start));
+    }
+
+    // Output radii are in 900-unit artboard coordinates. Apply the filter
+    // only to the ink layer so tool lines and the credit remain sharp.
+    function finishFilter(f,scale,pens=[]){
+        const layers=[];
+        if(f.blur)layers.push('blur('+f.blur*scale+'px)');
+        if(f.glow){
+            const color=pens.find(p=>p.enabled)?.color||'#000000';
+            layers.push('drop-shadow(0 0 '+f.glow*scale+'px '+color+')');
+        }
+        if(f.shadow)layers.push('drop-shadow('+scale*f.shadow*.35+'px '+scale*f.shadow*.6+'px '+scale*f.shadow+'px rgba(16,23,36,.42))');
+        return layers.join(' ')||'none';
+    }
+
+    function composite(ctx,canvas,model){
+        if(model.effectsEnabled===false)return ctx.drawImage(canvas,0,0);
+        const filter=finishFilter(model.finish,canvas.width/900,model.pens);
+        if(filter==='none')return ctx.drawImage(canvas,0,0);
+        ctx.save();
+        ctx.filter=filter;
+        ctx.drawImage(canvas,0,0);
+        ctx.restore();
+    }
+
     function visitStrokes(s,p,progress,draw){
-        const end=Math.floor(s.count*progress), a=hex(p.color), b=hex(p.color2);
+        const end=Math.floor(s.count*progress);
         for(let i=s.tail?Math.max(0,end-s.tail)*s.per:0;i<end*s.per;i++){
             const r=s.ranges[i], t=(r.k+1)/s.count;
+            const ink=inkAt(p,r.k/s.count),a=hex(ink.color),b=hex(ink.color2);
             const f=p.shade==='gradient'?t:p.shade==='bevel'?.3:0;
             const color='rgb('+a.map((v,j)=>Math.round(255*(v+(b[j]-v)*f))).join(',')+')';
             const fade=s.tail?1-(end-1-r.k)/s.tail:1;
-            draw(r,color,p.opacity*fade*(p.shade==='fade'?.3+.7*Math.sin(Math.PI*t):1));
+            draw(r,color,p.opacity*fade);
         }
     }
     function strokeCanvas(ctx,path,s,p,progress){
@@ -239,14 +403,15 @@ void main()
 
     function seeds ( path, pen, count, visit )
     {
-        const a = hex(pen.color), b = hex(pen.color2);
+        const head=latest(path,null,count);
         for ( let i=0; i<count; i++ )
         {
             const t = i/(path.length/2-1);
+            const colors=inkAt(pen,t), a=hex(colors.color), b=hex(colors.color2);
             const f = pen.shade === 'gradient' ? t : pen.shade === 'bevel' ? .3 : 0;
             const ink = 'rgb(' + a.map((v,j)=>Math.round(255*(v+(b[j]-v)*f))).join(',') + ')';
-            const opacity = pen.opacity*(pen.shade === 'fade' ? .3+.7*Math.sin(Math.PI*t) : 1);
-            visit(path[2*i],path[2*i+1],pen.width/2,ink,opacity);
+            const style=brush(pen,t,path[2*i],path[2*i+1],head);
+            visit(path[2*i],path[2*i+1],style.width/2,ink,style.alpha);
         }
     }
 
@@ -360,7 +525,7 @@ void main()
                     k => gl.getAttribLocation( p, k )
                 );
                 this.uni = Object.fromEntries(
-                    [ 'color', 'color2', 'opacity', 'width', 'dash', 'shade', 'pixel', 'camera', 'dot', 'history' ]
+                    [ 'modes','shape','head','color', 'color2', 'opacity', 'width', 'dash', 'shade', 'pixel', 'camera', 'dot', 'history', 'turns', 'inks[0]' ]
                         .map( k => [ k, gl.getUniformLocation( p, 'u_' + k ) ] )
                 );
 
@@ -478,6 +643,11 @@ void main()
                         return;
                     }
 
+                    const head=latest(path,s,s?end:count), sign=p.reverse?-1:1;
+                    g.uniform4f(this.uni.modes,sign*modeIndex(p.fadeMode),sign*modeIndex(p.widthMode),
+                        (p.fadeMin||0)/100,(p.widthMin||0)/100);
+                    g.uniform4f(this.uni.shape,p.waves||1,p.turnCount||1,p.reach||320,(p.trail||20)/100);
+                    g.uniform3f(this.uni.head,head.x,head.y,head.t);
                     g.bindBuffer( g.ARRAY_BUFFER, this.buffers[ i ] );
 
                     // WebGL uses byte offsets. Five 4-byte floats give a stride
@@ -492,6 +662,8 @@ void main()
                     }
                     );
 
+                    g.uniform2f(this.uni.turns,p.revolutions||0,s?.count||0);
+                    if(p.cycle)g.uniform3fv(this.uni['inks[0]'],[...p.cycle,...p.secondary].flatMap(hex));
                     g.uniform3fv( this.uni.color, hex( p.color ) );
                     g.uniform3fv( this.uni.color2, hex( p.color2 ) );
                     g.uniform1f( this.uni.opacity, p.opacity );
@@ -526,7 +698,7 @@ void main()
                     }
                     const n = Math.floor( ( path.length / 2 - 1 ) * progress ) + 1;
 
-                    if ( !p.enabled || n < 2 )
+                    if ( !p.enabled || (!this.strokes && n < 2) )
                     {
                         return;
                     }
@@ -542,6 +714,21 @@ void main()
                         : p.dash === 'dashdot' ? [ p.width * 4, p.width * 2, p.width, p.width * 2 ]
                         : []
                     );
+                    if(variable(p)){
+                        ctx.save();
+                        ctx.lineCap='butt';
+                        styledRuns(path,p,this.strokes,progress,(a,b,k,n,ink,alpha,w,d)=>{
+                            ctx.strokeStyle=ink;
+                            ctx.lineWidth=w;
+                            ctx.globalAlpha=alpha;
+                            ctx.lineDashOffset=-d;
+                            ctx.beginPath();
+                            coordinates(path,a,b,k,n,(x,y)=>ctx.lineTo(x,y));
+                            ctx.stroke();
+                        });
+                        ctx.restore();
+                        return;
+                    }
                     if(this.strokes)return strokeCanvas(ctx,path,this.strokes,p,progress);
                     ctx.globalAlpha = p.opacity;
                     ctx.strokeStyle = p.color;
@@ -551,22 +738,20 @@ void main()
                     const shaded = p.shade !== 'solid';
                     const chunk = shaded ? Math.max( 2, Math.ceil( ( path.length / 2 ) / 80 ) ) : n;
 
-                    for ( let start = 0; start < n - 1; start += chunk )
+                    for ( let start = 0; start < n - 1; start += runLength(p,start,path.length/2-1,chunk) )
                     {
-                        const end = Math.min( n - 1, start + chunk );
+                        const end = Math.min( n - 1, start + runLength(p,start,path.length/2-1,chunk) );
                         const t = start / ( path.length / 2 - 1 );
+                        const ink=inkAt(p,t);
+                        ctx.strokeStyle=ink.color;
 
-                        if ( p.shade === 'fade' )
-                        {
-                            ctx.globalAlpha = p.opacity * ( .3 + .7 * Math.sin( Math.PI * t ) );
-                        }
 
                         if ( p.shade === 'gradient' || p.shade === 'bevel' )
                         {
                             // The mapper closes over b and f. It interpolates one
                             // channel at a time. join produces the CSS RGB list.
-                            const a = hex( p.color );
-                            const b = hex( p.color2 );
+                            const a = hex( ink.color );
+                            const b = hex( ink.color2 );
                             const f = p.shade === 'bevel' ? .3 : t;
                             ctx.strokeStyle = 'rgb('
                                 + a.map( ( v, k ) => Math.round( 255 * ( v + ( b[ k ] - v ) * f ) ) ).join( ',' )
@@ -595,14 +780,17 @@ void main()
     // Methods retain access to private helpers such as hex through lexical scope.
     // Vector runs use the fallback's shading convention. Keep sample indices
     // relative to the whole drawing so scrubbing never shifts the gradient.
-    function svg ( s, data, progress, credit, G )
+    function svg ( s, data, progress, credit, G, camera )
     {
         const round = x => +x.toFixed( 3 );
         const out = [ '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 900" width="900" height="900">' ];
+        // Scale the art and guides together. The credit stays in page coordinates.
+        const viewport=s.exportArea==='viewport' && camera;
+        if(viewport)out.push('<g transform="matrix('+[camera.z,0,0,camera.z,camera.x,camera.y].join(' ')+')">');
         const last = Math.floor( data.steps * progress );
         data.paths.forEach( ( path, i ) =>
         {
-            const p = s.pens[ i ];
+            const p = data.inks?.[i] || s.pens[i];
             if ( data.dots && p.enabled )
             {
                 out.push('<g id="pen-' + (i+1) + '">');
@@ -615,6 +803,15 @@ void main()
             const pattern = { dashed: [ 3.5, 2 ], dotted: [ 1, 2 ], dashdot: [ 4, 2, 1, 2 ] }[ p.dash ];
             const dash = pattern ? ' stroke-dasharray="' + pattern.map( x => x * p.width ).join( ' ' ) + '"' : '';
             out.push( '<g id="pen-' + ( i + 1 ) + '" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-width="' + p.width + '"' + dash + '>' );
+            if(variable(p)){
+                styledRuns(path,p,data.strokes,progress,(a,b,k,n,ink,alpha,w,offset)=>{
+                    let d='M';
+                    coordinates(path,a,b,k,n,(x,y)=>d+=round(x)+','+round(y)+' ');
+                    out.push('<path d="'+d+'" stroke="'+ink+'" stroke-linecap="butt" opacity="'+round(alpha)+'" stroke-width="'+w+'" stroke-dashoffset="'+round(-offset)+'"/>');
+                });
+                out.push('</g>');
+                return;
+            }
             if(data.strokes){
                 visitStrokes(data.strokes,p,progress,({start,size},color,alpha)=>{
                     let d='M';
@@ -626,18 +823,19 @@ void main()
             }
             const chunk = p.shade === 'solid' ? last : Math.ceil( ( data.steps + 1 ) / 80 );
             let distance = 0;
-            for ( let start = 0; start < last; start += chunk )
+            for ( let start = 0; start < last; start += runLength(p,start,data.steps,chunk) )
             {
                 const t = start / data.steps, offset = distance;
-                const opacity = p.opacity * ( p.shade === 'fade' ? .3 + .7 * Math.sin( Math.PI * t ) : 1 );
-                let color = p.color;
+                const opacity = p.opacity;
+                const ink=inkAt(p,t);
+                let color = ink.color;
                 if ( p.shade === 'gradient' || p.shade === 'bevel' )
                 {
-                    const b = hex( p.color2 ), f = p.shade === 'bevel' ? .3 : t;
+                    const b = hex( ink.color2 ), f = p.shade === 'bevel' ? .3 : t;
                     color = 'rgb(' + hex( color ).map( ( v, k ) => Math.round( 255 * ( v + ( b[k] - v ) * f ) ) ).join( ',' ) + ')';
                 }
                 let d = '';
-                for ( let j = start; j <= Math.min( start + chunk, last ); j++ )
+                for ( let j = start; j <= Math.min( start + runLength(p,start,data.steps,chunk), last ); j++ )
                 {
                     const k = j * 2;
                     d += ( j === start ? 'M' : 'L' ) + round( path[k] ) + ' ' + round( path[k+1] );
@@ -660,7 +858,7 @@ void main()
         }
         else if ( s.exportTools )
         {
-            const poses = data.mechanism.poses( s, G.TAU * s.turns * progress );
+            const poses = data.mechanism.poses( s, G.TAU * s.turns * (data.link ? Math.max(0,Math.floor(progress*data.steps)-1)/data.steps*data.link.span : progress) );
             const screen = x => round( 450 + x * data.scale );
             out.push( '<g id="stencils" font-family="system-ui" font-size="12">' );
             poses.forEach( ( pose, i ) =>
@@ -678,13 +876,15 @@ void main()
             } );
             out.push( '</g>' );
         }
+        if(viewport)out.push('</g>');
         out.push( '<text x="884" y="888" text-anchor="end" font-family="system-ui,sans-serif" font-size="11" fill="#2b3036" opacity=".85">' + credit + '</text></svg>' );
         return out.join( '\n' );
     }
 
     root.MandalaRenderer =
     {
-        drawGuides, pointBuffer,
+        profiles, brush, latest, intensity,
+        drawGuides, pointBuffer, inkAt, finishFilter, composite,
         thumbnail ( canvas, data, pens )
         {
             const c = canvas.getContext( '2d' );
@@ -695,7 +895,7 @@ void main()
                 c.strokeStyle = pens[i].color;
                 c.lineWidth = pens[i].width * 1.45;
                 c.globalAlpha = pens[i].opacity;
-                if(data.strokes)return strokeCanvas(c,path,data.strokes,pens[i],1);
+                if(data.strokes)return strokeCanvas(c,path,data.strokes,data.inks[i],1);
                 c.beginPath();
                 for ( let j = 0; j < path.length; j += 2 ) c.lineTo( path[j], path[j+1] );
                 c.stroke();

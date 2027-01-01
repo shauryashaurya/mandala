@@ -2,10 +2,12 @@
 (function(root){
     'use strict';
     const sizes=[480,720,1080];
-    function timing(duration){
+    function timing(duration,pause=0){
         if(!Number.isInteger(duration)||duration<1)throw Error('Invalid duration');
-        const seconds=Math.min(15,duration);
-        return {seconds,frames:seconds*24};
+        if(!Number.isInteger(pause)||pause<0||pause>120)throw Error('Invalid pause');
+        const drawingFrames=Math.min(720-pause,duration*24);
+        const frames=drawingFrames+pause;
+        return {seconds:frames/24,frames,drawingFrames,pause};
     }
     // Round the cumulative clock. Rounding each frame would lose 60 ms per 36 frames.
     const clock=i=>Math.round(100*i/24);
@@ -13,12 +15,16 @@
 
     // Split the colour distribution of the finished artwork along its widest
     // channel. A stable palette avoids flicker as strokes accumulate.
-    function palette(rgba){
+    // GIF has one transparent index. Keep faint guide lines and antialiased strokes.
+    const visibleAlpha=20;
+    function palette(rgba,transparent){
         const histogram=new Map();
         for(let i=0;i<rgba.length;i+=4){
+            if(transparent && rgba[i+3]<visibleAlpha)continue;
             const rgb=rgba[i]<<16|rgba[i+1]<<8|rgba[i+2];
             histogram.set(rgb,(histogram.get(rgb)||0)+1);
         }
+        if(!histogram.size)histogram.set(0,1);
         const points=Array.from(histogram,([rgb,n])=>[rgb>>16,rgb>>8&255,rgb&255,n]);
         function box(list){
             const min=[255,255,255],max=[0,0,0],sum=[0,0,0];
@@ -103,13 +109,13 @@
         return bytes.slice(0,cursor);
     }
 
-    function encoder(size,duration,reference){
+    function encoder(size,duration,reference,transparent=false,pause=0){
         if(!sizes.includes(size)||reference.length!==size*size*4)throw Error('Invalid GIF size');
-        const {frames}=timing(duration);
-        const {colors,index}=palette(reference);
+        const {frames,drawingFrames}=timing(duration,pause);
+        const {colors,index}=palette(reference,transparent);
         const word=n=>[n&255,n>>8];
         const text=s=>Array.from(s,c=>c.charCodeAt(0));
-        const parts=[new Uint8Array([...text('GIF89a'),...word(size),...word(size),247,1,0]),
+        const parts=[new Uint8Array([...text('GIF89a'),...word(size),...word(size),247,transparent?0:1,0]),
             colors,new Uint8Array([33,255,11,...text('NETSCAPE2.0'),3,1,0,0,0])];
         const previous=new Uint8Array(size*size),delta=new Uint8Array(size*size);
         let frame=0;
@@ -117,25 +123,35 @@
             if(frame>=frames||rgba.length!==4*previous.length)throw Error('Invalid GIF frame');
             let left=size,top=size,right=-1,bottom=-1;
             for(let i=0,j=0;i<previous.length;i++,j+=4){
-                const color=index(rgba[j],rgba[j+1],rgba[j+2]);
-                if(color===previous[i]){delta[i]=0;continue}
+                const color=transparent && rgba[j+3]<visibleAlpha?0:index(rgba[j],rgba[j+1],rgba[j+2]);
+                if(transparent){
+                    delta[i]=color;
+                    if(!color)continue;
+                }else if(color===previous[i]){delta[i]=0;continue}
                 previous[i]=delta[i]=color;
                 const x=i%size,y=Math.floor(i/size);
                 left=Math.min(left,x);right=Math.max(right,x);
                 top=Math.min(top,y);bottom=Math.max(bottom,y);
             }
-            // Keep identical frames as a timed transparent pixel.
+            // Transparent frames contain all current ink. Disposal 2 clears their
+            // rectangle before the next frame, including moving guides and fading trails.
+            // Opaque frames retain the previous image and only paint changes.
             if(right<0)left=top=right=bottom=0;
             const w=right-left+1,h=bottom-top+1;
-            parts.push(new Uint8Array([33,249,4,5,...word(delay(frame++)),0,0,
-                44,...word(left),...word(top),...word(w),...word(h),0,8]),
-                compress(delta,size,left,top,w,h));
+            // Repeat the already encoded final image. Transparent frames clear
+            // before repainting, so an empty delay frame would erase the art.
+            const image=compress(delta,size,left,top,w,h);
+            const end=frame+1===drawingFrames?frames:frame+1;
+            while(frame<end){
+                parts.push(new Uint8Array([33,249,4,transparent?9:5,...word(delay(frame++)),0,0,
+                    44,...word(left),...word(top),...word(w),...word(h),0,8]),image);
+            }
         }
         function finish(){
             if(frame!==frames)throw Error('Incomplete GIF');
             return new Blob([...parts,new Uint8Array([59])],{type:'image/gif'});
         }
-        return {append,finish,frames};
+        return {append,finish,frames,drawingFrames};
     }
     const api={encoder,timing,delay};
     if(typeof module!=='undefined'&&module.exports)module.exports=api;

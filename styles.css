@@ -490,6 +490,7 @@ input[type=color]
     font-size: 12px
 }
 
+.fade-card,
 .tool-card,
 .pen-card
 {
@@ -599,10 +600,10 @@ input[type=color]
 
 .lesson-tabs button
 {
-    font-size: 11px;
+    font-size: 13px;
     border: 0;
     background: transparent;
-    color: var(--muted);
+    color: #c3ced8;
     padding: 7px
 }
 
@@ -659,19 +660,19 @@ pre
 .learn-toggle input { accent-color:var(--accent); width:16px; height:16px }
 .work-nav { justify-content:space-between; margin-top:16px }
 .lesson-content > * { min-width:0 }
-#lessonBody pre { max-height:300px; font-size:12px }
-#lessonBody p { font-size:14px }
-#lessonBody h3 { font-size:18px }
-#lessonBody label, #lessonBody summary { color:var(--teal); font-size:13px }
-#lessonBody details { margin-top:12px }
-#lessonBody canvas { width:100%; background:#f8f5ef; margin-top:10px }
-#labResult { display:block; white-space:pre-wrap; overflow-wrap:anywhere; margin-top:12px; font:13px/1.55 monospace; color:var(--accent) }
+.workshop-page pre { max-height:300px; font-size:12px }
+.workshop-page p { font-size:14px }
+.workshop-page h3 { font-size:18px }
+.workshop-page label, .workshop-page summary { color:var(--teal); font-size:13px }
+.workshop-page details { margin-top:12px }
+.workshop-page canvas { width:100%; background:#f8f5ef; margin-top:10px }
+.experiment-result { display:block; white-space:pre-wrap; overflow-wrap:anywhere; margin-top:12px; font:13px/1.55 monospace; color:var(--accent) }
 .experiment { margin-top:12px }
-#labInput { max-width:100%; border:1px solid var(--edge); border-radius:2px; background:#11161d; padding:8px; color:var(--text) }
-#labInput:not([type=number]) { width:160px }
-#lessonBody details { padding:0 10px 10px }
-#lessonBody details:not([open]) { padding-bottom:0 }
-#lessonBody select { margin:8px 0 }
+.workshop-page .experiment input { max-width:100%; border:1px solid var(--edge); border-radius:2px; background:#11161d; padding:8px; color:var(--text) }
+.workshop-page .experiment input:not([type=number]) { width:160px }
+.workshop-page details { padding:0 10px 10px }
+.workshop-page details:not([open]) { padding-bottom:0 }
+.workshop-page select { margin:8px 0 }
 .experiment button, .work-nav button { font-size:13px }
 #collection { max-width:360px; margin:10px 0 10px 12px; width:65% }
 #samplingInfo { font-size:12px; line-height:1.6; color:var(--teal) }
@@ -747,9 +748,12 @@ footer
     {
         display:grid;
         width:100%;
-        grid-template-columns:repeat(2,minmax(0,1fr));
+        grid-template-columns:repeat(6,minmax(0,1fr));
         gap:6px
     }
+
+    .top-actions .learn-toggle { grid-column:span 2; gap:3px; font-size:12px }
+    .top-actions button { grid-column:span 3 }
 
     .renderer-badge
     {
@@ -824,7 +828,7 @@ footer
 }
 
 #equations, #lessonBody, #lessons { min-width:0; overflow-wrap:anywhere }
-#equations { margin-top:18px; padding:clamp(14px,2vw,26px) }
+#equations { container-type:inline-size; margin-top:18px; padding:clamp(14px,2vw,26px) }
 .mathHeader { display:flex; align-items:center; flex-wrap:wrap; gap:12px; justify-content:space-between }
 #equations h2 {
     font:normal clamp(23px,2vw,30px)/1.2 Georgia,serif; color:#f5dfc1;
@@ -834,13 +838,35 @@ footer
 #equations summary { padding:14px 0; font-size:14px; font-weight:600; cursor:pointer }
 #equations summary::marker { color:var(--accent) }
 #equations details[open] summary { color:#bbdcd6 }
-#equations details div, #coordinates, #feedback {
+#equations > details:not(#drawingLab) > div, #coordinates, #feedback, #math-feedback {
     white-space:pre-wrap; line-height:1.65; font-size:14px; display:block; padding:8px 0
 }
 #coordinates {
     font:13px/1.8 ui-monospace,Consolas,monospace; color:#c4e1db;
     background:var(--bg); border-left:2px solid var(--teal); padding:10px 14px;
     margin:16px 0; font-variant-numeric:tabular-nums
+}
+#readoutKey, #mathKey { font-size:13px; line-height:1.55; color:#c1ccd7; margin:0 0 12px }
+#readoutKey { color:#b5d9d3 }
+.equationStep {
+    display:grid; grid-template-columns:minmax(0, 3fr) minmax(0, 2fr);
+    grid-template-areas:"math terms" "caption terms"; align-content:start;
+    grid-template-rows:auto 1fr; gap:4px 24px; margin:0; padding:16px 0;
+    white-space:normal
+}
+.equationStep + .equationStep { border-top:1px solid var(--edge) }
+.equationStep .formula { grid-area:math; align-self:start; min-width:0 }
+.equationStep figcaption { grid-area:caption; line-height:1.55; color:#d4dde5; max-width:68ch }
+.equationStep dl {
+    grid-area:terms; align-self:start; display:grid; grid-template-columns:fit-content(40%) 1fr;
+    gap:4px 12px; border-left:1px solid var(--edge); margin:0; padding-left:18px;
+    font-size:13px; line-height:1.5
+}
+.equationStep dt { color:#f0c48e; font-family:'Cambria Math',Georgia,serif; font-size:15px }
+.equationStep dd { color:#bcd0d2; margin:0 }
+@container (max-width:720px) {
+    .equationStep { grid-template-columns:minmax(0,1fr); grid-template-areas:"math" "caption" "terms"; gap:10px }
+    .equationStep dl { padding-left:10px }
 }
 #equations .formula {
     display:block; max-width:100%; overflow:auto; padding:10px 4px;
@@ -851,28 +877,121 @@ footer
 #equations math mn { color:#c2ddd9 }
 #equations math mo { color:#abb7c5 }
 #equations details p { max-width:76ch; line-height:1.7; margin:0 0 12px }
-#equations details:last-of-type div { font:13px/1.7 monospace }
+#equations > details:nth-of-type(4) > div { font:13px/1.7 monospace }
 #copyMath { margin-top:10px }
+#mathReading { display:flex; gap:8px 18px; flex-wrap:wrap; margin-top:16px }
+#mathReading a, .workshop-page a { color:#bbdcd6; font-size:14px; text-underline-offset:3px }
+#mathReading a:hover, .workshop-page a:hover { color:var(--accent) }
+.workshop-page a + form { margin-top:14px }
+#equations math mtext { font:14px system-ui }
+#equations .formula:focus-visible { outline:1px solid var(--accent) }
 .files p, #gifDialog p, #fileStatus, #gifStatus { font-size:13px; line-height:1.6; color:var(--teal) }
 .files p, .files .settings-actions, #fileStatus { margin:10px 12px }
 #fileStatus, #gifStatus { display:block; overflow-wrap:anywhere }
 #gifDialog {
-    width:min(390px,94vw); color:var(--text); background:var(--panel);
-    padding:22px; border:1px solid var(--edge); border-radius:3px
+    width:min(440px,94vw);
+    max-height:92vh;
+    max-height:92dvh;
+    overflow:auto;
+    padding:clamp(14px,4vw,24px);
+    color:var(--text);
+    background:var(--panel);
+    border:1px solid var(--edge);
+    border-radius:3px;
+    font-size:14px
 }
-#gifDialog h2 { margin:0 0 18px; font-size:20px }
+#gifDialog[open] { display:flex; flex-direction:column }
+#gifDialog h2 { margin:0 0 12px; font-size:20px }
+#gifDialog .gif-options {
+    overflow:auto;
+    margin-inline:-6px;
+    padding:6px;
+    scroll-padding:6px;
+    overscroll-behavior:contain
+}
+#gifDialog > :not(.gif-options) { flex:none }
 #gifDialog::backdrop { background:#060a10bb }
-#gifDialog select { margin-top:8px }
+.gif-fields {
+    display:grid;
+    grid-template-columns:1fr minmax(155px,1fr);
+    align-items:center;
+    gap:14px;
+    margin-bottom:10px
+}
+.gif-fields label span { display:block; color:var(--muted); font-size:12px }
+.gif-fields select, #gifPause { width:100%; min-width:0; min-height:38px; padding:8px; text-align:left }
+#gifDialog p { margin:0 }
+#gifInfo { grid-column:1/-1; background:var(--surface); padding:8px 10px }
+#gifDialog .check { justify-content:flex-start; gap:9px; min-height:36px; font-size:14px }
+#gifDialog .check input { flex:none; margin:0 }
+#gifDialog .check + p { margin-top:10px }
+#gifDialog .settings-actions { margin-top:10px; padding-top:14px; border-top:1px solid var(--edge) }
+#gifDialog button { font-size:14px }
+#gifStatus:not(:empty), #gifProgress { margin-top:10px }
+@media (max-width:400px) {
+    .gif-fields { grid-template-columns:1fr; gap:7px }
+    .gif-fields label:not(:first-child) { margin-top:5px }
+    .gif-fields label span { display:inline }
+}
+.settings-header + .settings-actions { margin-bottom:10px }
 #gifProgress { width:100%; accent-color:var(--accent) }
-#preview iframe { background:#f8f5ef }
+#preview iframe, #math-preview iframe { background:#f8f5ef }
 .mathChoices { display:flex; flex-wrap:wrap; gap:10px }
 .mathChoices select { width:auto }
-#track { max-width:100%; margin-top:12px }
-#editor, #prediction {
+#courseMap { border-block:1px solid var(--edge) }
+#courseMap summary { cursor:pointer; padding:12px 0; color:var(--teal); font-size:14px }
+#courseMap p { margin:0 0 10px; font-size:13px; color:var(--muted) }
+#moduleMap {
+    position:relative;
+    display:grid;
+    grid-template-columns:repeat(5,minmax(0,1fr));
+    grid-template-rows:repeat(6,28px);
+    gap:0 28px;
+    margin-bottom:16px;
+    align-items:center
+}
+#moduleMap.vertical {
+    grid-template-columns:repeat(6,minmax(0,1fr));
+    grid-template-rows:repeat(5,auto);
+    gap:22px 0;
+    align-items:stretch
+}
+#moduleMap svg { position:absolute; inset:0; width:100%; height:100%; pointer-events:none }
+#moduleMap path.edge { stroke:var(--teal); fill:none; stroke-width:1.3 }
+#moduleMap button {
+    position:relative;
+    font-size:13px;
+    line-height:1.3;
+    white-space:normal;
+    background:var(--surface);
+    padding:6px;
+    min-height:44px;
+    border-color:#455463
+}
+#moduleMap.vertical button { margin-inline:3px; font-size:12px; padding:6px 3px; overflow-wrap:anywhere }
+#moduleMap button[aria-current] { background:#342b22; border-color:var(--accent); color:#f4cb95 }
+#moduleMap button:hover { border-color:var(--accent) }
+#moduleName { font-size:18px; margin:16px 0 6px }
+#moduleGoal { color:#c9d3de; line-height:1.5; font-size:14px }
+.connections { display:flex; flex-wrap:wrap; gap:5px 20px; margin:6px 0 12px; color:var(--muted); font-size:13px }
+.connections span:empty { display:none }
+.connections button { padding:5px; border:0; background:transparent; color:#b5d9d3; text-decoration:underline; text-underline-offset:3px; white-space:normal }
+#drawingLab { margin-top:16px }
+#drawingLab > label { color:var(--teal); font-size:14px }
+#drawingTopic { margin-bottom:8px }
+.walkthrough { margin:12px 0; font-size:14px; line-height:1.5 }
+.walkthrough dt { color:var(--teal); font-weight:600; margin-top:9px }
+.walkthrough dd { color:#d2dbe4; margin:2px 0 0; overflow-wrap:anywhere }
+.workshop-page .task { color:var(--text); border-left:2px solid var(--accent); padding-left:10px; margin-block:12px }
+.workshop-page .example { margin-top:8px }
+.workshop-page strong { font-size:14px }
+.workshop-page .context:empty { display:none }
+.workshop-page output { overflow-wrap:anywhere }
+#editor, #math-editor {
     width:100%; display:block; border:1px solid #98afa9; border-radius:3px;
     margin:8px 0; padding:8px; font:14px/1.5 monospace; resize:vertical
 }
-#preview iframe { width:100%; height:140px; border:0 }
-#feedback { font-family:monospace }
+#preview iframe, #math-preview iframe { width:100%; height:140px; border:0 }
+#feedback, #math-feedback { font-family:monospace }
 #orbitInfo { display:block; font-size:13px; color:var(--teal) }
 

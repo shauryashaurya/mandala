@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Mandala — Drawing Studio</title>
+<title>Mandalas — Drawing Studio</title>
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
 <header class="topbar">
-  <div class="brand"><span class="brand-mark" aria-hidden="true">✳</span><div><h1>Mandala</h1></div></div>
-  <div class="top-actions"><span class="renderer-badge" id="rendererBadge">Initializing renderer</span><label class="learn-toggle"><input id="learn" data-key="showEducation" type="checkbox" checked aria-controls="lessons"> Learning Lab</label><label class="learn-toggle"><input id="mathToggle" type="checkbox" aria-controls="equations"> Equations</label><button id="togglePanel" class="secondary" aria-controls="settings" aria-expanded="true">☷ Parameters</button><button id="exportButton" class="primary">↓ Export PNG</button><button id="exportSVG" class="secondary">↓ Export SVG</button><button id="gifOptions" class="secondary" aria-haspopup="dialog">↓ Export GIF</button></div>
+  <div class="brand"><span class="brand-mark" aria-hidden="true">✳</span><div><h1>Mandalas</h1></div></div>
+  <div class="top-actions"><span class="renderer-badge" id="rendererBadge">Initializing renderer</span><label class="learn-toggle"><input id="learn" data-key="showEducation" type="checkbox" checked aria-controls="lessons"> Learning Lab</label><label class="learn-toggle"><input id="mathToggle" type="checkbox" aria-controls="equations"> Equations</label><label class="learn-toggle"><input id="effects" type="checkbox" checked> Effects</label><button id="togglePanel" class="secondary" aria-controls="settings" aria-expanded="true">☷ Parameters</button><button id="exportButton" class="primary">↓ Export PNG</button><button id="exportSVG" class="secondary">↓ Export SVG</button><button id="gifOptions" class="secondary" aria-haspopup="dialog">↓ Export GIF</button></div>
 </header>
 <main class="workspace" id="workspace">
   <section class="studio" aria-label="Drawing">
@@ -32,7 +32,7 @@
         <button id="fit">Fit</button><button id="home">Reset view</button><button id="full" aria-label="Toggle fullscreen">⛶</button>
       </div>
       <div class="canvas-top"><span id="status">Ready</span><span id="canvasInfo">2 tools · 3 pens</span></div>
-      <div class="artboard" id="artboard"><canvas id="drawing" width="900" height="900" aria-label="Mandala drawing"></canvas><canvas id="toolsCanvas" width="900" height="900" aria-hidden="true"></canvas></div>
+      <div class="artboard" id="artboard"><canvas id="drawing" width="900" height="900" aria-label="Mandalas drawing"></canvas><canvas id="toolsCanvas" width="900" height="900" aria-hidden="true"></canvas></div>
       <div class="canvas-bottom"><span id="sampleCount">0 samples</span></div>
     </div>
     <div class="transport">
@@ -41,7 +41,15 @@
       <div class="timing"><span id="fps">— fps</span><span id="durationText">12 s</span></div>
     </div>
     <section id="lessons" class="lesson-panel" aria-label="Learning lab">
-      <div class="lesson-head"><h2>JavaScript &amp; browser graphics</h2><span id="stepNumber"></span></div>
+      <div class="lesson-head"><h2>JavaScript &amp; browser development</h2><span id="stepNumber"></span></div>
+      <details id="courseMap" open>
+        <summary>Module map</summary>
+        <p>Follow the numbers for the full course. Arrows show which modules build on earlier ones.</p>
+        <nav id="moduleMap" aria-label="JavaScript prerequisites"></nav>
+      </details>
+      <h3 id="moduleName"></h3>
+      <p id="moduleGoal"></p>
+      <div class="connections"><span id="requirements"></span><span id="branches"></span></div>
       <nav class="lesson-tabs" id="topics" aria-label="Workshop chapters"></nav>
       <div id="lessonBody"></div>
       <div class="work-nav"><button id="previous">← Previous</button><button id="next">Next →</button></div>
@@ -51,7 +59,7 @@
   <aside id="settings" class="settings" aria-label="Parameters">
     <div class="settings-header"><h2>Parameters</h2><button class="icon-button" id="closePanel" aria-label="Collapse parameters">×</button></div>
 
-    <div id="settingsBody"></div>
+    <div class="settings-actions"><button id="reset" class="secondary">↺ Reset drawing</button><button id="randomize" class="secondary">✧ Surprise me</button></div>
     <details class="files">
       <summary>Drawing settings · JSON</summary>
       <p>Save or restore the drawing, playback position and view. Loading replaces the selected design in its drawing system.</p>
@@ -59,20 +67,30 @@
       <input type="file" accept=".json,application/json" id="settingsFile" hidden>
       <output id="fileStatus" role="status"></output>
     </details>
-    <div class="settings-actions"><button id="reset" class="secondary">↺ Reset drawing</button><button id="randomize" class="secondary">✧ Surprise me</button></div>
+    <div id="settingsBody"></div>
   </aside>
 </main>
 <dialog id="gifDialog" aria-labelledby="gifTitle">
   <h2 id="gifTitle">Export animated GIF</h2>
-  <label for="gifSize">Square dimensions</label>
-  <select id="gifSize"><option value="480">480 × 480</option><option value="720" selected>720 × 720</option><option value="1080">1080 × 1080</option></select>
-  <p id="gifInfo"></p>
-  <p>Loops the full drawing on the display background. Uses the overlay setting in Export options and ignores camera zoom and pan.</p>
+  <div class="gif-options">
+    <div class="gif-fields">
+      <label for="gifSize">Square dimensions</label>
+      <select id="gifSize"><option value="480">480 × 480</option><option value="720" selected>720 × 720</option><option value="1080">1080 × 1080</option></select>
+      <label for="gifPause">Pause at the end <span>0–120 frames</span></label>
+      <input id="gifPause" type="number" min="0" max="120" step="1" value="0" required aria-describedby="gifInfo">
+      <p id="gifInfo" aria-live="polite"></p>
+      <label for="gifArea">Export area</label>
+      <select id="gifArea"><option value="full">Full drawing</option><option value="viewport">Current viewport</option></select>
+    </div>
+    <label class="check"><input type="checkbox" id="gifTools">Include stencils or drawing tools</label>
+    <label class="check"><input type="checkbox" id="gifAlpha">Transparent background</label>
+    <p>Area and tools apply to all image exports. GIFs loop in up to 30 seconds including the pause. Transparent GIFs have hard edges.</p>
+  </div>
   <progress id="gifProgress" hidden aria-label="Frames encoded"></progress>
   <output role="status" id="gifStatus"></output>
   <div class="settings-actions"><button class="primary" id="exportGIF">Export GIF</button><button id="cancelGIF">Cancel</button></div>
 </dialog>
-<footer>Mandalas, © Shaurya Agarwal, 2026</footer>
+<footer>Mandalas, © Shaurya Agarwal, 2027</footer>
 <script src="js/orbits.js"></script>
 <script src="js/geometry.js"></script>
 <script src="js/equations.js"></script>
@@ -80,6 +98,7 @@
 <script src="js/renderer.js"></script>
 <script src="js/settings.js"></script>
 <script src="js/gif.js"></script>
+<script src="js/drawing-lessons.js"></script>
 <script src="js/lessons.js"></script>
 <script src="js/app.js"></script>
 </body>

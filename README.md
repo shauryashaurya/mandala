@@ -17,3 +17,5 @@ Create, animate and export mathematical drawings while exploring how JavaScript 
 - **Phyllotaxis** — Space points along a spiral to form sunflower-like arrangements.
 - **Fourier epicycles** — Add rotating vectors to trace complex contours.
 - **Orbital Connections** — Join moving bodies with lines or curves to reveal orbital patterns.
+- **Attractors** — Project Lorenz, Rössler, Thomas, Aizawa, Halvorsen and Chen trajectories onto a plane.
+- **Hypercube projections** — Draw radial and perspective views of cubes from 3D to 10D, including tesseracts and penteracts.
