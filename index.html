@@ -1,8 +1,86 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8">
-    <title>mandala</title>
-  </head>
-  <body>mandala</body>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mandala — Drawing Studio</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="brand-mark" aria-hidden="true">✳</span><div><h1>Mandala</h1></div></div>
+  <div class="top-actions"><span class="renderer-badge" id="rendererBadge">Initializing renderer</span><label class="learn-toggle"><input id="learn" data-key="showEducation" type="checkbox" checked aria-controls="lessons"> Learning Lab</label><label class="learn-toggle"><input id="mathToggle" type="checkbox" aria-controls="equations"> Equations</label><button id="togglePanel" class="secondary" aria-controls="settings" aria-expanded="true">☷ Parameters</button><button id="exportButton" class="primary">↓ Export PNG</button><button id="exportSVG" class="secondary">↓ Export SVG</button><button id="gifOptions" class="secondary" aria-haspopup="dialog">↓ Export GIF</button></div>
+</header>
+<main class="workspace" id="workspace">
+  <section class="studio" aria-label="Drawing">
+    <div class="design-bar">
+      <div class="presets"><label for="system">Drawing system</label><select id="system"><option value="spirograph">Spirograph</option></select></div>
+      <div class="presets"><label for="preset">Starting point</label><select id="preset"><option value="classic">Classic rosette</option><option value="orbit">Orbital lace</option><option value="triangle">Triangular bloom</option><option value="star">Stellar weave</option><option value="rectangle">Rounded labyrinth</option><option value="cascade">Five-tool cascade</option></select><select id="examples" aria-label="Starting point" hidden></select></div>
+      <button id="browse" class="primary">Browse designs</button>
+      <button id="similar">More like this</button>
+      <span id="designInfo" aria-live="polite"></span>
+    </div>
+    <dialog id="gallery" aria-labelledby="galleryTitle">
+      <div class="settings-header"><h2 id="galleryTitle">Choose a starting point</h2><button id="dismiss">Close</button></div>
+      <label for="collection">Collection</label>
+      <select id="collection"></select>
+      <div id="collections"></div>
+    </dialog>
+    <div class="canvas-frame" id="canvasFrame">
+      <div class="camera">
+        <button id="smaller" aria-label="Zoom out">−</button><output id="magnification">100%</output><button id="larger" aria-label="Zoom in">+</button>
+        <button id="fit">Fit</button><button id="home">Reset view</button><button id="full" aria-label="Toggle fullscreen">⛶</button>
+      </div>
+      <div class="canvas-top"><span id="status">Ready</span><span id="canvasInfo">2 tools · 3 pens</span></div>
+      <div class="artboard" id="artboard"><canvas id="drawing" width="900" height="900" aria-label="Mandala drawing"></canvas><canvas id="toolsCanvas" width="900" height="900" aria-hidden="true"></canvas></div>
+      <div class="canvas-bottom"><span id="sampleCount">0 samples</span></div>
+    </div>
+    <div class="transport">
+      <div class="buttons"><button class="primary" id="play" title="Play or replay animation">▶ Play</button><button id="pause" class="secondary">Ⅱ Pause</button><button id="final" class="secondary">▣ Final</button></div>
+      <div class="timeline"><label for="scrub"><span>Drawing progress</span><span id="progressLabel">100%</span></label><input id="scrub" type="range" min="0" max="1000" value="1000" aria-label="Drawing progress"></div>
+      <div class="timing"><span id="fps">— fps</span><span id="durationText">12 s</span></div>
+    </div>
+    <section id="lessons" class="lesson-panel" aria-label="Learning lab">
+      <div class="lesson-head"><h2>JavaScript &amp; browser graphics</h2><span id="stepNumber"></span></div>
+      <nav class="lesson-tabs" id="topics" aria-label="Workshop chapters"></nav>
+      <div id="lessonBody"></div>
+      <div class="work-nav"><button id="previous">← Previous</button><button id="next">Next →</button></div>
+    </section>
+    <section id="equations" class="lesson-panel" aria-label="Equations" hidden></section>
+  </section>
+  <aside id="settings" class="settings" aria-label="Parameters">
+    <div class="settings-header"><h2>Parameters</h2><button class="icon-button" id="closePanel" aria-label="Collapse parameters">×</button></div>
+
+    <div id="settingsBody"></div>
+    <details class="files">
+      <summary>Drawing settings · JSON</summary>
+      <p>Save or restore the drawing, playback position and view. Loading replaces the selected design in its drawing system.</p>
+      <div class="settings-actions"><button id="exportJSON">Export JSON</button><button id="importJSON">Import JSON</button></div>
+      <input type="file" accept=".json,application/json" id="settingsFile" hidden>
+      <output id="fileStatus" role="status"></output>
+    </details>
+    <div class="settings-actions"><button id="reset" class="secondary">↺ Reset drawing</button><button id="randomize" class="secondary">✧ Surprise me</button></div>
+  </aside>
+</main>
+<dialog id="gifDialog" aria-labelledby="gifTitle">
+  <h2 id="gifTitle">Export animated GIF</h2>
+  <label for="gifSize">Square dimensions</label>
+  <select id="gifSize"><option value="480">480 × 480</option><option value="720" selected>720 × 720</option><option value="1080">1080 × 1080</option></select>
+  <p id="gifInfo"></p>
+  <p>Loops the full drawing on the display background. Uses the overlay setting in Export options and ignores camera zoom and pan.</p>
+  <progress id="gifProgress" hidden aria-label="Frames encoded"></progress>
+  <output role="status" id="gifStatus"></output>
+  <div class="settings-actions"><button class="primary" id="exportGIF">Export GIF</button><button id="cancelGIF">Cancel</button></div>
+</dialog>
+<footer>Mandalas, © Shaurya Agarwal, 2026</footer>
+<script src="js/orbits.js"></script>
+<script src="js/geometry.js"></script>
+<script src="js/equations.js"></script>
+<script src="js/practice.js"></script>
+<script src="js/renderer.js"></script>
+<script src="js/settings.js"></script>
+<script src="js/gif.js"></script>
+<script src="js/lessons.js"></script>
+<script src="js/app.js"></script>
+</body>
 </html>
